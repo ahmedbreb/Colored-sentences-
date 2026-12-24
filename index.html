@@ -196,7 +196,7 @@
       <div class="gloss-bar" id="glossBar"></div>
       <div class="meta-row">
         <span id="sourceLabel">Aligned Sentence</span>
-        <span>Tap any Chinese word to inspect Pinyin &amp; gloss</span>
+        <span>Tap any Chinese word or English phrase to match</span>
       </div>
     </div>
   </main>
@@ -259,13 +259,37 @@
       }
     ];
 
-    // Small built-in glossary for common Web words so gloss pills are useful even on random sentences
-    const MINI_GLOSS = {
-      "故事": "story", "种子": "seed", "时间": "time", "发芽": "sprout", "带来": "bring",
-      "世界": "world", "生活": "life", "希望": "hope", "梦想": "dream", "记忆": "memory",
-      "喜欢": "like", "觉得": "feel", "知道": "know", "因为": "because", "所以": "so",
-      "但是": "but", "如果": "if", "虽然": "although", "已经": "already", "一起": "together"
+    // Word -> English gloss & keywords for best-effort highlighting on live Web sentences
+    const WEB_LEXICON = {
+      "井底之蛙": { gloss: "frog in a well", keys: ["frog", "well"] },
+      "不曾": { gloss: "never", keys: ["never"] },
+      "见过": { gloss: "have seen", keys: ["seen"] },
+      "大海": { gloss: "sea / ocean", keys: ["sea", "ocean"] },
+      "湛蓝": { gloss: "clear blue", keys: ["clear", "blue"] },
+      "天空": { gloss: "sky", keys: ["sky"] },
+      "故事": { gloss: "story", keys: ["story", "stories"] },
+      "种子": { gloss: "seed", keys: ["seed", "seeds"] },
+      "时间": { gloss: "time", keys: ["time"] },
+      "发芽": { gloss: "sprout", keys: ["sprout", "sprouts"] },
+      "带来": { gloss: "bring", keys: ["bring", "brings"] },
+      "世界": { gloss: "world", keys: ["world"] },
+      "生活": { gloss: "life", keys: ["life"] },
+      "希望": { gloss: "hope", keys: ["hope"] },
+      "梦想": { gloss: "dream", keys: ["dream", "dreams"] },
+      "记忆": { gloss: "memory", keys: ["memory", "memories"] },
+      "喜欢": { gloss: "like", keys: ["like", "likes"] },
+      "觉得": { gloss: "feel", keys: ["feel", "feels"] },
+      "知道": { gloss: "know", keys: ["know", "knows"] },
+      "因为": { gloss: "because", keys: ["because"] },
+      "所以": { gloss: "so", keys: ["so"] },
+      "但是": { gloss: "but", keys: ["but"] },
+      "如果": { gloss: "if", keys: ["if"] },
+      "虽然": { gloss: "although", keys: ["although"] },
+      "已经": { gloss: "already", keys: ["already"] },
+      "一起": { gloss: "together", keys: ["together"] }
     };
+
+    const LEXICON_KEYS_SORTED = Object.keys(WEB_LEXICON).sort((a, b) => b.length - a.length);
 
     let index = 0;
     let activeId = null;
@@ -307,19 +331,89 @@
       return 5;
     }
 
-    function segmentChinese(text) {
-      if (typeof Intl !== "undefined" && Intl.Segmenter) {
-        const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
-        return Array.from(seg.segment(text)).map(s => s.segment.trim()).filter(Boolean);
+    // Greedy longest-match grouping + Intl.Segmenter fallback so multi-char words stay together
+    function groupChineseWords(text) {
+      const results = [];
+      let i = 0;
+      const seg = (typeof Intl !== "undefined" && Intl.Segmenter)
+        ? new Intl.Segmenter("zh-CN", { granularity: "word" })
+        : null;
+      const segMap = new Map();
+      if (seg) {
+        let pos = 0;
+        for (const item of seg.segment(text)) {
+          segMap.set(pos, item.segment);
+          pos += item.segment.length;
+        }
       }
-      return Array.from(text);
+
+      while (i < text.length) {
+        const ch = text[i];
+        if (/[\s]/.test(ch)) { i++; continue; }
+        if (/^[，。？！；、：,.!?…“”‘’（）()]$/.test(ch)) {
+          results.push({ punct: ch });
+          i++;
+          continue;
+        }
+
+        // 1. Check built-in multi-character lexicon first
+        const dictMatch = LEXICON_KEYS_SORTED.find(word => text.startsWith(word, i));
+        if (dictMatch) {
+          results.push({ word: dictMatch });
+          i += dictMatch.length;
+          continue;
+        }
+
+        // 2. Check Intl.Segmenter word if longer than 1 char
+        const segWord = segMap.get(i);
+        if (segWord && segWord.trim().length > 1 && !/^[，。？！；、：,.!?…“”‘’（）()]+$/.test(segWord)) {
+          const clean = segWord.trim();
+          results.push({ word: clean });
+          i += segWord.length;
+          continue;
+        }
+
+        // 3. Fallback single char
+        results.push({ word: ch });
+        i++;
+      }
+
+      return results;
+    }
+
+    function buildAlignedWebEnglish(translated, zhUnits) {
+      if (!translated) return [{ text: "(No English translation)" }];
+      const tokens = translated.split(/(\s+|[,.;:!?]+)/).filter(t => t.trim().length > 0);
+      const lowerToIds = new Map();
+
+      zhUnits.forEach(u => {
+        if (!u.id || u.punct) return;
+        const entry = WEB_LEXICON[u.text];
+        if (entry?.keys) {
+          entry.keys.forEach(k => {
+            if (!lowerToIds.has(k)) lowerToIds.set(k, []);
+            lowerToIds.get(k).push(u.id);
+          });
+        }
+      });
+
+      return tokens.map(tok => {
+        const clean = tok.toLowerCase().replace(/[^a-z']/g, "");
+        const matchedIds = lowerToIds.get(clean);
+        return {
+          id: matchedIds && matchedIds.length ? matchedIds[0] : null,
+          ids: matchedIds || [],
+          text: tok
+        };
+      });
     }
 
     function selectId(id) {
       if (!id) return;
       activeId = activeId === id ? null : id;
       document.querySelectorAll("[data-id]").forEach(el => {
-        el.classList.toggle("highlighted", activeId !== null && el.dataset.id === activeId);
+        const ids = (el.dataset.ids || el.dataset.id || "").split(",").filter(Boolean);
+        el.classList.toggle("highlighted", activeId !== null && ids.includes(activeId));
       });
       renderGloss();
     }
@@ -330,12 +424,12 @@
         return;
       }
       const zh = current.zhUnits.find(u => u.id === activeId);
-      const en = current.enUnits.find(u => u.id === activeId);
+      const en = current.enUnits.find(u => u.id === activeId || (u.ids && u.ids.includes(activeId)));
       if (!zh) {
         elGlossBar.innerHTML = "";
         return;
       }
-      const meaning = zh.gloss || (en && !en.isSentence ? en.text : current.englishTranslation || "");
+      const meaning = zh.gloss || (en ? en.text : "");
       elGlossBar.innerHTML = `<span class="gloss-pill"><strong>#${activeId}</strong>${zh.text} (${zh.pinyin})${meaning ? ` → ${meaning}` : ""}</span>`;
     }
 
@@ -389,10 +483,12 @@
         }
         const part = document.createElement("div");
         part.className = "eng-part";
-        if (u.id) {
-          part.dataset.id = u.id;
-          if (activeId === u.id) part.classList.add("highlighted");
-          part.addEventListener("click", () => selectId(u.id));
+        const ids = u.ids && u.ids.length ? u.ids : (u.id ? [u.id] : []);
+        if (ids.length) {
+          part.dataset.id = ids[0];
+          part.dataset.ids = ids.join(",");
+          if (activeId && ids.includes(activeId)) part.classList.add("highlighted");
+          part.addEventListener("click", () => selectId(ids[0]));
         }
 
         const txt = document.createElement("div");
@@ -400,10 +496,10 @@
         txt.textContent = u.text;
 
         part.append(txt);
-        if (u.id && !u.isSentence) {
+        if (ids.length && current.showEnglishNumbers !== false) {
           const ul = document.createElement("div");
           ul.className = "unit-underline";
-          ul.textContent = u.id;
+          ul.textContent = ids[0];
           part.append(ul);
         }
         elEnglish.appendChild(part);
@@ -425,26 +521,28 @@
         const res = await fetch("https://v1.hitokoto.cn/?encode=json");
         const data = await res.json();
         const text = (data.hitokoto || "").trim();
-        const parts = segmentChinese(text);
+        const grouped = groupChineseWords(text);
 
         const zhUnits = [];
         let idCounter = 1;
 
-        parts.forEach(p => {
-          if (/^[，。？！；、：,.!?…“”‘’（）()]+$/.test(p)) {
-            zhUnits.push({ punct: p });
+        grouped.forEach(item => {
+          if (item.punct) {
+            zhUnits.push({ punct: item.punct });
             return;
           }
+          const word = item.word;
           const pyArr = window.pinyinPro
-            ? window.pinyinPro.pinyin(p, { toneType: "symbol", type: "array" })
+            ? window.pinyinPro.pinyin(word, { toneType: "symbol", type: "array" })
             : [];
           const tones = pyArr.map(toneFromSyllable);
+          const lex = WEB_LEXICON[word];
           zhUnits.push({
             id: String(idCounter++),
-            text: p,
-            pinyin: pyArr.join(" "),
+            text: word,
+            pinyin: pyArr.join(""),
             tones: tones.length ? tones : [5],
-            gloss: MINI_GLOSS[p] || ""
+            gloss: lex ? lex.gloss : ""
           });
         });
 
@@ -458,9 +556,9 @@
         current = {
           source: data.from ? `Hitokoto Web — ${data.from}` : "Hitokoto Web",
           chinese: text,
-          englishTranslation: translated,
+          showEnglishNumbers: false,
           zhUnits,
-          enUnits: translated ? [{ text: translated, isSentence: true }] : [{ text: "(No English translation)", isSentence: true }]
+          enUnits: buildAlignedWebEnglish(translated, zhUnits)
         };
         render();
       } catch {
