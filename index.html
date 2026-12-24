@@ -4,8 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Random Chinese Sentence Explorer</title>
-  <!-- Free open-source Pinyin library (works 100% client-side, no API key) -->
-  <script src="https://unpkg.com/pinyin-pro@3.26.0/dist/index.js"></script>
   <style>
     :root {
       --bg: #0d1117;
@@ -16,69 +14,50 @@
       --muted: #8b949e;
       --accent: #58a6ff;
       --success: #3fb950;
-      --danger: #f85149;
 
       /* Tone colors */
-      --tone-1: #58a6ff; /* Blue */
-      --tone-2: #3fb950; /* Green */
-      --tone-3: #d29922; /* Orange */
-      --tone-4: #f85149; /* Red */
-      --tone-5: #8b949e; /* Grey */
+      --tone-1: #58a6ff;
+      --tone-2: #3fb950;
+      --tone-3: #d29922;
+      --tone-4: #f85149;
+      --tone-5: #8b949e;
 
-      /* Default S Size */
-      --hanzi-size: 1.45rem;
-      --pinyin-size: 0.78rem;
-      --word-id-size: 0.58rem;
-      --word-gap: 0.5rem;
-      --clause-gap: 1.15rem;
-      --eng-size: 0.95rem;
-    }
-
-    body[data-size="xs"] {
-      --hanzi-size: 1.1rem;
-      --pinyin-size: 0.65rem;
-      --word-id-size: 0.52rem;
-      --word-gap: 0.38rem;
-      --clause-gap: 0.95rem;
-      --eng-size: 0.85rem;
-    }
-
-    body[data-size="s"] {
-      --hanzi-size: 1.45rem;
-      --pinyin-size: 0.78rem;
-      --word-id-size: 0.58rem;
-      --word-gap: 0.5rem;
-      --clause-gap: 1.15rem;
-      --eng-size: 0.95rem;
-    }
-
-    body[data-size="m"] {
-      --hanzi-size: 1.85rem;
-      --pinyin-size: 0.92rem;
-      --word-id-size: 0.65rem;
-      --word-gap: 0.62rem;
-      --clause-gap: 1.4rem;
+      --hanzi-size: 1.55rem;
+      --pinyin-size: 0.82rem;
+      --word-id-size: 0.72rem;
       --eng-size: 1.05rem;
     }
 
+    body[data-size="xs"] {
+      --hanzi-size: 1.2rem;
+      --pinyin-size: 0.68rem;
+      --word-id-size: 0.62rem;
+      --eng-size: 0.88rem;
+    }
+    body[data-size="s"] {
+      --hanzi-size: 1.55rem;
+      --pinyin-size: 0.82rem;
+      --word-id-size: 0.72rem;
+      --eng-size: 1.05rem;
+    }
+    body[data-size="m"] {
+      --hanzi-size: 1.95rem;
+      --pinyin-size: 0.96rem;
+      --word-id-size: 0.78rem;
+      --eng-size: 1.18rem;
+    }
     body[data-size="l"] {
-      --hanzi-size: 2.3rem;
-      --pinyin-size: 1.08rem;
-      --word-id-size: 0.7rem;
-      --word-gap: 0.75rem;
-      --clause-gap: 1.65rem;
-      --eng-size: 1.15rem;
+      --hanzi-size: 2.35rem;
+      --pinyin-size: 1.12rem;
+      --word-id-size: 0.84rem;
+      --eng-size: 1.3rem;
     }
 
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
-      padding: 0;
-      background: radial-gradient(circle at top, #161d29 0%, var(--bg) 62%);
+      background: radial-gradient(circle at top, #161d29 0%, var(--bg) 65%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       min-height: 100dvh;
@@ -93,252 +72,196 @@
       justify-content: space-between;
       gap: 8px;
       padding: 10px 14px;
-      background: rgba(22, 27, 34, 0.92);
-      backdrop-filter: blur(8px);
+      background: rgba(22, 27, 34, 0.94);
       border-bottom: 1px solid var(--border);
       flex-wrap: wrap;
-      flex-shrink: 0;
     }
 
-    .header-left,
-    .controls {
+    .header-left, .controls {
       display: flex;
       align-items: center;
       gap: 8px;
       flex-wrap: wrap;
-    }
-
-    .size-group {
-      display: inline-flex;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      overflow: hidden;
-    }
-
-    .size-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 5px 8px;
-      font-size: 0.75rem;
-      font-weight: 600;
-      cursor: pointer;
-    }
-
-    .size-btn.active {
-      background: var(--accent);
-      color: #0d1117;
     }
 
     button.btn {
       background: var(--surface-2);
       color: var(--text);
       border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 6px 11px;
-      font-size: 0.82rem;
+      border-radius: 7px;
+      padding: 6px 12px;
+      font-size: 0.84rem;
       font-weight: 600;
       cursor: pointer;
-      touch-action: manipulation;
-      transition: background 0.12s ease, border-color 0.12s ease;
     }
-
-    button.btn:active {
-      transform: scale(0.97);
-    }
-
-    button.btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
     button.btn-primary {
       background: var(--accent);
       color: #0d1117;
       border-color: var(--accent);
     }
-
-    button.btn-success {
+    button.btn.toggle-on {
       background: rgba(63, 185, 80, 0.18);
       border-color: var(--success);
       color: var(--success);
     }
 
+    .size-group {
+      display: inline-flex;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 7px;
+      overflow: hidden;
+    }
+    .size-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 8px;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .size-btn.active {
+      background: var(--accent);
+      color: #0d1117;
+    }
+
     main {
       flex: 1;
       display: flex;
-      flex-direction: column;
       align-items: center;
       justify-content: center;
-      padding: 20px 14px 36px;
+      padding: 18px 14px 32px;
     }
 
     .card {
       width: 100%;
-      max-width: 780px;
+      max-width: 760px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 22px 18px;
-      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      border-radius: 16px;
+      padding: 22px 20px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
     }
 
     .card-top {
       display: flex;
       justify-content: space-between;
       align-items: center;
-      gap: 8px;
-      margin-bottom: 20px;
-      flex-wrap: wrap;
+      gap: 10px;
+      margin-bottom: 22px;
     }
 
     .badge {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.08em;
       text-transform: uppercase;
-      letter-spacing: 0.06em;
-      padding: 3px 9px;
-      border-radius: 99px;
-      background: var(--surface-2);
+      padding: 5px 11px;
+      border-radius: 8px;
+      background: rgba(88, 166, 255, 0.14);
       color: var(--accent);
-      font-weight: 700;
+      border: 1px solid rgba(88, 166, 255, 0.35);
     }
 
-    .source-meta {
-      font-size: 0.78rem;
-      color: var(--muted);
-    }
-
-    .sentence-flow {
+    .sentence-flow, .english-flow {
       display: flex;
       flex-wrap: wrap;
-      align-items: flex-end;
       justify-content: center;
-      row-gap: 14px;
-      column-gap: var(--word-gap);
-      margin-bottom: 18px;
-      line-height: 1.25;
-      min-height: 3.2rem;
+      align-items: flex-end;
+      gap: 12px 14px;
       text-align: center;
     }
 
-    .word-group {
+    .divider {
+      height: 1px;
+      background: var(--border);
+      margin: 22px 0;
+    }
+
+    .word-group, .eng-part {
       display: inline-flex;
       flex-direction: column;
       align-items: center;
       cursor: pointer;
-      transition: background 0.12s ease, transform 0.1s ease;
-      border-radius: 5px;
-      padding: 3px 3px 2px;
-    }
-
-    .word-group.highlighted,
-    .eng-part.highlighted {
-      background: rgba(88, 166, 255, 0.24);
-      box-shadow: 0 0 0 1px rgba(88, 166, 255, 0.45);
-    }
-
-    .word-chars {
-      display: inline-flex;
-      align-items: flex-end;
-      gap: 0;
-    }
-
-    .char-box {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-    }
-
-    .pinyin {
-      font-size: var(--pinyin-size);
-      line-height: 1.1;
-      margin-bottom: 2px;
-      white-space: nowrap;
-    }
-
-    .hanzi {
-      font-size: var(--hanzi-size);
-      font-weight: 600;
-      line-height: 1.15;
-    }
-
-    .inline-latin {
-      font-size: var(--hanzi-size);
-      color: var(--text);
-      font-weight: 500;
-      line-height: 1.15;
-      padding: 0 2px;
-    }
-
-    .word-underline {
-      width: 100%;
-      border-top: 1px solid var(--border);
-      margin-top: 3px;
-      text-align: center;
-      line-height: 1;
-      padding-top: 2px;
-      font-size: var(--word-id-size);
-      color: var(--muted);
-    }
-
-    .punct-break {
-      font-size: var(--hanzi-size);
-      color: var(--muted);
-      margin-right: var(--clause-gap);
-      align-self: flex-end;
-      padding-bottom: 10px;
-    }
-
-    .english-flow {
-      font-size: var(--eng-size);
-      line-height: 1.8;
-      color: var(--text);
-      padding-top: 16px;
-      border-top: 1px solid var(--border);
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: center;
-      text-align: center;
-      column-gap: 6px;
-      row-gap: 6px;
-    }
-
-    .eng-part {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      cursor: pointer;
-      border-radius: 5px;
-      padding: 1px 4px;
+      padding: 4px 6px 2px;
+      border-radius: 6px;
       transition: background 0.12s ease;
     }
 
-    .eng-underline {
+    .word-group.highlighted, .eng-part.highlighted {
+      background: rgba(88, 166, 255, 0.38);
+      outline: 1px solid var(--accent);
+    }
+
+    .pinyin-joined {
+      font-size: var(--pinyin-size);
+      line-height: 1.15;
+      margin-bottom: 3px;
+      white-space: nowrap;
+      letter-spacing: 0.01em;
+    }
+
+    .hanzi-joined {
+      display: inline-flex;
+      font-size: var(--hanzi-size);
+      font-weight: 700;
+      line-height: 1.15;
+    }
+
+    .eng-text {
+      font-size: var(--eng-size);
+      line-height: 1.25;
+      color: var(--text);
+      margin-bottom: 4px;
+    }
+
+    .unit-underline {
       width: 100%;
-      border-top: 1px solid var(--border);
-      margin-top: 2px;
-      text-align: center;
+      min-width: 22px;
+      border-top: 2px solid var(--border);
+      margin-top: 4px;
+      padding-top: 2px;
       font-size: var(--word-id-size);
       color: var(--muted);
-      line-height: 1;
-      padding-top: 2px;
+      line-height: 1.1;
     }
 
-    .hint-bar {
-      margin-top: 14px;
-      text-align: center;
+    .punct {
+      font-size: var(--hanzi-size);
+      color: var(--muted);
+      padding: 0 4px 14px;
+      align-self: flex-end;
+    }
+
+    .gloss-bar {
+      margin-top: 16px;
+      min-height: 30px;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .gloss-pill {
+      background: var(--surface-2);
+      border: 1px solid rgba(63, 185, 80, 0.45);
+      color: var(--text);
+      border-radius: 999px;
+      padding: 4px 12px;
+      font-size: 0.85rem;
+    }
+
+    .gloss-pill strong { color: var(--success); margin-right: 6px; }
+
+    .meta-row {
+      margin-top: 12px;
+      display: flex;
+      justify-content: space-between;
       font-size: 0.78rem;
       color: var(--muted);
-    }
-
-    .mode-switch {
-      display: flex;
-      align-items: center;
-      justify-content: center;
       gap: 8px;
-      margin-top: 14px;
       flex-wrap: wrap;
     }
 
@@ -347,12 +270,6 @@
     .t3 { color: var(--tone-3); }
     .t4 { color: var(--tone-4); }
     .t5 { color: var(--tone-5); }
-
-    .loading {
-      color: var(--muted);
-      font-size: 0.95rem;
-      padding: 24px 0;
-    }
   </style>
 </head>
 <body data-size="s">
@@ -362,7 +279,7 @@
       <button class="btn" id="copyBtn">Copy Chinese</button>
     </div>
     <div class="controls">
-      <button class="btn" id="sourceToggleBtn" title="Switch between Curated & Live Web">Source: Curated + Web</button>
+      <button class="btn" id="modeSourceBtn">Aligned Bank</button>
       <div class="size-group" id="sizeGroup">
         <button class="size-btn" data-size="xs">XS</button>
         <button class="size-btn active" data-size="s">S</button>
@@ -375,534 +292,298 @@
   <main>
     <div class="card">
       <div class="card-top">
-        <span class="badge" id="categoryBadge">Daily / Social</span>
-        <span class="source-meta" id="sourceMeta">Built-in Aligned Bank</span>
+        <span class="badge" id="badge">Preview</span>
+        <button class="btn toggle-on" id="glossToggle">Word Gloss: On</button>
       </div>
 
-      <div id="contentArea"></div>
+      <div class="sentence-flow" id="hanziArea"></div>
+      <div class="divider"></div>
+      <div class="english-flow" id="englishArea"></div>
 
-      <div class="hint-bar" id="hintBar">
-        Tap any Chinese word or English phrase to highlight its match.
+      <div class="gloss-bar" id="glossBar"></div>
+      <div class="meta-row">
+        <span id="sourceLabel">Aligned Sentence</span>
+        <span>Tap any Chinese word or English phrase to match</span>
       </div>
     </div>
   </main>
 
   <script>
-    // Curated real-world style sentences (articles, social media, everyday speech)
-    // with exact wordId alignment between Chinese tokens and English parts.
-    const CURATED_SENTENCES = [
+    // Pre-aligned sentences so multi-character words stay grouped AND match English numbers accurately.
+    const SENTENCES = [
       {
-        category: "Social Media",
-        source: "Weibo-style post",
+        source: "Drama / Dialogue",
+        chinese: "为什么男主角说男女之间不存在真正的友谊？",
+        zhUnits: [
+          { id: "1", text: "为什么", pinyin: "wèishénme", tones: [4, 2, 5] },
+          { id: "3", text: "男主角", pinyin: "nánzhǔjué", tones: [2, 3, 2] },
+          { id: "4", text: "说", pinyin: "shuō", tones: [1] },
+          { id: "6", text: "男女之间", pinyin: "nán nǚ zhījiān", tones: [2, 3, 1, 1] },
+          { id: "7", text: "不存在", pinyin: "bù cúnzài", tones: [4, 2, 4] },
+          { id: "8", text: "真正的", pinyin: "zhēnzhèng de", tones: [1, 4, 5] },
+          { id: "9", text: "友谊", pinyin: "yǒuyì", tones: [3, 4] },
+          { punct: "？" }
+        ],
+        enUnits: [
+          { id: "1", text: "Why" },
+          { id: "2", text: "does" },
+          { id: "3", text: "the male lead" },
+          { id: "4", text: "say" },
+          { id: "5", text: "that" },
+          { id: "6", text: "between men and women" },
+          { id: "7", text: "does not exist" },
+          { id: "8", text: "true" },
+          { id: "9", text: "friendship" },
+          { punct: "？" }
+        ]
+      },
+      {
+        source: "Social Media",
         chinese: "熬夜虽然一时爽，但第二天起床真的太痛苦了。",
-        english: "Although staying up late feels great for a moment, waking up the next day is really too painful.",
-        englishParts: [
-          { text: "Although", wordId: 2 },
-          { text: "staying up late", wordId: 1 },
-          { text: "feels great for a moment", wordId: 3 },
-          { text: ",", wordId: null },
-          { text: "but", wordId: 4 },
-          { text: "the next day", wordId: 5 },
-          { text: "waking up", wordId: 6 },
-          { text: "really", wordId: 7 },
-          { text: "is too painful", wordId: 8 },
-          { text: ".", wordId: null }
+        zhUnits: [
+          { id: "1", text: "熬夜", pinyin: "áoyè", tones: [2, 4] },
+          { id: "2", text: "虽然", pinyin: "suīrán", tones: [1, 2] },
+          { id: "3", text: "一时爽", pinyin: "yīshíshuǎng", tones: [1, 2, 3] },
+          { punct: "，" },
+          { id: "4", text: "但", pinyin: "dàn", tones: [4] },
+          { id: "5", text: "第二天", pinyin: "dì'èrtiān", tones: [4, 4, 1] },
+          { id: "6", text: "起床", pinyin: "qǐchuáng", tones: [3, 2] },
+          { id: "7", text: "真的", pinyin: "zhēnde", tones: [1, 5] },
+          { id: "8", text: "太痛苦了", pinyin: "tàitòngkǔle", tones: [4, 4, 3, 5] },
+          { punct: "。" }
         ],
-        tokens: [
-          { char: "熬", pinyin: "áo", tone: 2, wordId: 1 },
-          { char: "夜", pinyin: "yè", tone: 4, wordId: 1 },
-          { char: "虽", pinyin: "suī", tone: 1, wordId: 2 },
-          { char: "然", pinyin: "rán", tone: 2, wordId: 2 },
-          { char: "一", pinyin: "yī", tone: 1, wordId: 3 },
-          { char: "时", pinyin: "shí", tone: 2, wordId: 3 },
-          { char: "爽", pinyin: "shuǎng", tone: 3, wordId: 3 },
-          { isBreak: true, char: "，" },
-          { char: "但", pinyin: "dàn", tone: 4, wordId: 4 },
-          { char: "第", pinyin: "dì", tone: 4, wordId: 5 },
-          { char: "二", pinyin: "èr", tone: 4, wordId: 5 },
-          { char: "天", pinyin: "tiān", tone: 1, wordId: 5 },
-          { char: "起", pinyin: "qǐ", tone: 3, wordId: 6 },
-          { char: "床", pinyin: "chuáng", tone: 2, wordId: 6 },
-          { char: "真", pinyin: "zhēn", tone: 1, wordId: 7 },
-          { char: "的", pinyin: "de", tone: 5, wordId: 7 },
-          { char: "太", pinyin: "tài", tone: 4, wordId: 8 },
-          { char: "痛", pinyin: "tòng", tone: 4, wordId: 8 },
-          { char: "苦", pinyin: "kǔ", tone: 3, wordId: 8 },
-          { char: "了", pinyin: "le", tone: 5, wordId: 8 },
-          { isBreak: true, char: "。" }
+        enUnits: [
+          { id: "1", text: "staying up late" },
+          { id: "2", text: "Although" },
+          { id: "3", text: "feels great briefly" },
+          { punct: "，" },
+          { id: "4", text: "but" },
+          { id: "5", text: "the next day" },
+          { id: "6", text: "waking up" },
+          { id: "7", text: "really" },
+          { id: "8", text: "is too painful" },
+          { punct: "。" }
         ]
       },
       {
-        category: "News / Article",
-        source: "Tech & Lifestyle Article",
+        source: "Article / Tech",
         chinese: "随着人工智能的发展，越来越多的人开始用手机学习外语。",
-        english: "With the development of artificial intelligence, more and more people are starting to use mobile phones to learn foreign languages.",
-        englishParts: [
-          { text: "With", wordId: 1 },
-          { text: "artificial intelligence", wordId: 2 },
-          { text: "'s", wordId: null },
-          { text: "development", wordId: 3 },
-          { text: ",", wordId: null },
-          { text: "more and more", wordId: 4 },
-          { text: "people", wordId: 5 },
-          { text: "are starting", wordId: 6 },
-          { text: "to use", wordId: 7 },
-          { text: "mobile phones", wordId: 8 },
-          { text: "to learn", wordId: 9 },
-          { text: "foreign languages", wordId: 10 },
-          { text: ".", wordId: null }
+        zhUnits: [
+          { id: "1", text: "随着", pinyin: "suízhe", tones: [2, 5] },
+          { id: "2", text: "人工智能", pinyin: "réngōngzhìnéng", tones: [2, 1, 4, 2] },
+          { id: "3", text: "的发展", pinyin: "de fāzhǎn", tones: [5, 1, 3] },
+          { punct: "，" },
+          { id: "4", text: "越来越多", pinyin: "yuèláiyuèduō", tones: [4, 2, 4, 1] },
+          { id: "5", text: "的人", pinyin: "de rén", tones: [5, 2] },
+          { id: "6", text: "开始", pinyin: "kāishǐ", tones: [1, 3] },
+          { id: "7", text: "用", pinyin: "yòng", tones: [4] },
+          { id: "8", text: "手机", pinyin: "shǒujī", tones: [3, 1] },
+          { id: "9", text: "学习", pinyin: "xuéxí", tones: [2, 2] },
+          { id: "10", text: "外语", pinyin: "wàiyǔ", tones: [4, 3] },
+          { punct: "。" }
         ],
-        tokens: [
-          { char: "随", pinyin: "suí", tone: 2, wordId: 1 },
-          { char: "着", pinyin: "zhe", tone: 5, wordId: 1 },
-          { char: "人", pinyin: "rén", tone: 2, wordId: 2 },
-          { char: "工", pinyin: "gōng", tone: 1, wordId: 2 },
-          { char: "智", pinyin: "zhì", tone: 4, wordId: 2 },
-          { char: "能", pinyin: "néng", tone: 2, wordId: 2 },
-          { char: "的", pinyin: "de", tone: 5, wordId: null },
-          { char: "发", pinyin: "fā", tone: 1, wordId: 3 },
-          { char: "展", pinyin: "zhǎn", tone: 3, wordId: 3 },
-          { isBreak: true, char: "，" },
-          { char: "越", pinyin: "yuè", tone: 4, wordId: 4 },
-          { char: "来", pinyin: "lái", tone: 2, wordId: 4 },
-          { char: "越", pinyin: "yuè", tone: 4, wordId: 4 },
-          { char: "多", pinyin: "duō", tone: 1, wordId: 4 },
-          { char: "的", pinyin: "de", tone: 5, wordId: null },
-          { char: "人", pinyin: "rén", tone: 2, wordId: 5 },
-          { char: "开", pinyin: "kāi", tone: 1, wordId: 6 },
-          { char: "始", pinyin: "shǐ", tone: 3, wordId: 6 },
-          { char: "用", pinyin: "yòng", tone: 4, wordId: 7 },
-          { char: "手", pinyin: "shǒu", tone: 3, wordId: 8 },
-          { char: "机", pinyin: "jī", tone: 1, wordId: 8 },
-          { char: "学", pinyin: "xué", tone: 2, wordId: 9 },
-          { char: "习", pinyin: "xí", tone: 2, wordId: 9 },
-          { char: "外", pinyin: "wài", tone: 4, wordId: 10 },
-          { char: "语", pinyin: "yǔ", tone: 3, wordId: 10 },
-          { isBreak: true, char: "。" }
-        ]
-      },
-      {
-        category: "Everyday Life",
-        source: "Spoken Dialogue",
-        chinese: "与其在网上抱怨，不如马上去做一点实际的事情。",
-        english: "Rather than complaining online, it is better to immediately go do something practical.",
-        englishParts: [
-          { text: "Rather than", wordId: 1 },
-          { text: "online", wordId: 2 },
-          { text: "complaining", wordId: 3 },
-          { text: ",", wordId: null },
-          { text: "it is better to", wordId: 4 },
-          { text: "immediately", wordId: 5 },
-          { text: "go do", wordId: 6 },
-          { text: "something", wordId: 7 },
-          { text: "practical", wordId: 8 },
-          { text: ".", wordId: null }
-        ],
-        tokens: [
-          { char: "与", pinyin: "yǔ", tone: 3, wordId: 1 },
-          { char: "其", pinyin: "qí", tone: 2, wordId: 1 },
-          { char: "在", pinyin: "zài", tone: 4, wordId: 2 },
-          { char: "网", pinyin: "wǎng", tone: 3, wordId: 2 },
-          { char: "上", pinyin: "shàng", tone: 4, wordId: 2 },
-          { char: "抱", pinyin: "bào", tone: 4, wordId: 3 },
-          { char: "怨", pinyin: "yuàn", tone: 4, wordId: 3 },
-          { isBreak: true, char: "，" },
-          { char: "不", pinyin: "bù", tone: 4, wordId: 4 },
-          { char: "如", pinyin: "rú", tone: 2, wordId: 4 },
-          { char: "马", pinyin: "mǎ", tone: 3, wordId: 5 },
-          { char: "上", pinyin: "shàng", tone: 4, wordId: 5 },
-          { char: "去", pinyin: "qù", tone: 4, wordId: 6 },
-          { char: "做", pinyin: "zuò", tone: 4, wordId: 6 },
-          { char: "一", pinyin: "yī", tone: 1, wordId: 7 },
-          { char: "点", pinyin: "diǎn", tone: 3, wordId: 7 },
-          { char: "实", pinyin: "shí", tone: 2, wordId: 8 },
-          { char: "际", pinyin: "jì", tone: 4, wordId: 8 },
-          { char: "的", pinyin: "de", tone: 5, wordId: null },
-          { char: "事", pinyin: "shì", tone: 4, wordId: 7 },
-          { char: "情", pinyin: "qíng", tone: 2, wordId: 7 },
-          { isBreak: true, char: "。" }
-        ]
-      },
-      {
-        category: "Reading / Essay",
-        source: "Reflection Essay",
-        chinese: "真正的自由不是想做什么就做什么，而是不想做什么就可以不做。",
-        english: "True freedom is not doing whatever you want, but being able not to do what you do not want to do.",
-        englishParts: [
-          { text: "True", wordId: 1 },
-          { text: "freedom", wordId: 2 },
-          { text: "is not", wordId: 3 },
-          { text: "doing whatever you want", wordId: 4 },
-          { text: ",", wordId: null },
-          { text: "but rather", wordId: 5 },
-          { text: "what you don't want to do", wordId: 6 },
-          { text: "you can choose", wordId: 7 },
-          { text: "not to do", wordId: 8 },
-          { text: ".", wordId: null }
-        ],
-        tokens: [
-          { char: "真", pinyin: "zhēn", tone: 1, wordId: 1 },
-          { char: "正", pinyin: "zhèng", tone: 4, wordId: 1 },
-          { char: "的", pinyin: "de", tone: 5, wordId: null },
-          { char: "自", pinyin: "zì", tone: 4, wordId: 2 },
-          { char: "由", pinyin: "yóu", tone: 2, wordId: 2 },
-          { char: "不", pinyin: "bù", tone: 4, wordId: 3 },
-          { char: "是", pinyin: "shì", tone: 4, wordId: 3 },
-          { char: "想", pinyin: "xiǎng", tone: 3, wordId: 4 },
-          { char: "做", pinyin: "zuò", tone: 4, wordId: 4 },
-          { char: "什", pinyin: "shén", tone: 2, wordId: 4 },
-          { char: "么", pinyin: "me", tone: 5, wordId: 4 },
-          { char: "就", pinyin: "jiù", tone: 4, wordId: 4 },
-          { char: "做", pinyin: "zuò", tone: 4, wordId: 4 },
-          { char: "什", pinyin: "shén", tone: 2, wordId: 4 },
-          { char: "么", pinyin: "me", tone: 5, wordId: 4 },
-          { isBreak: true, char: "，" },
-          { char: "而", pinyin: "ér", tone: 2, wordId: 5 },
-          { char: "是", pinyin: "shì", tone: 4, wordId: 5 },
-          { char: "不", pinyin: "bù", tone: 4, wordId: 6 },
-          { char: "想", pinyin: "xiǎng", tone: 3, wordId: 6 },
-          { char: "做", pinyin: "zuò", tone: 4, wordId: 6 },
-          { char: "什", pinyin: "shén", tone: 2, wordId: 6 },
-          { char: "么", pinyin: "me", tone: 5, wordId: 6 },
-          { char: "就", pinyin: "jiù", tone: 4, wordId: 7 },
-          { char: "可", pinyin: "kě", tone: 3, wordId: 7 },
-          { char: "以", pinyin: "yǐ", tone: 3, wordId: 7 },
-          { char: "不", pinyin: "bù", tone: 4, wordId: 8 },
-          { char: "做", pinyin: "zuò", tone: 4, wordId: 8 },
-          { isBreak: true, char: "。" }
+        enUnits: [
+          { id: "1", text: "With" },
+          { id: "2", text: "AI" },
+          { id: "3", text: "'s development" },
+          { punct: "，" },
+          { id: "4", text: "more and more" },
+          { id: "5", text: "people" },
+          { id: "6", text: "start" },
+          { id: "7", text: "using" },
+          { id: "8", text: "phones" },
+          { id: "9", text: "to study" },
+          { id: "10", text: "foreign languages" },
+          { punct: "。" }
         ]
       }
     ];
 
-    const STORAGE_KEY_SIZE = "zh_explorer_size_v1";
-    const STORAGE_KEY_SOURCE = "zh_explorer_source_v1";
+    let index = 0;
+    let activeId = null;
+    let glossOn = true;
+    let useWebHitokoto = false;
+    let current = SENTENCES[0];
 
-    let currentSentence = null;
-    let lastCuratedIdx = -1;
-    let activeWordId = null;
-    let sourceMode = localStorage.getItem(STORAGE_KEY_SOURCE) || "mixed"; // mixed | curated | web
+    const elHanzi = document.getElementById("hanziArea");
+    const elEnglish = document.getElementById("englishArea");
+    const elGlossBar = document.getElementById("glossBar");
+    const elGlossToggle = document.getElementById("glossToggle");
+    const elSourceLabel = document.getElementById("sourceLabel");
+    const elModeSourceBtn = document.getElementById("modeSourceBtn");
 
-    const elNewBtn = document.getElementById("newBtn");
-    const elCopyBtn = document.getElementById("copyBtn");
-    const elSourceToggleBtn = document.getElementById("sourceToggleBtn");
-    const elCategoryBadge = document.getElementById("categoryBadge");
-    const elSourceMeta = document.getElementById("sourceMeta");
-    const elContent = document.getElementById("contentArea");
-    const elHintBar = document.getElementById("hintBar");
-
-    const sizeBtns = document.querySelectorAll(".size-btn");
-    function applySize(size) {
-      const valid = ["xs", "s", "m", "l"].includes(size) ? size : "s";
-      document.body.setAttribute("data-size", valid);
-      localStorage.setItem(STORAGE_KEY_SIZE, valid);
-      sizeBtns.forEach(b => b.classList.toggle("active", b.dataset.size === valid));
-    }
-    sizeBtns.forEach(btn => {
-      btn.addEventListener("click", () => applySize(btn.dataset.size));
-    });
-    applySize(localStorage.getItem(STORAGE_KEY_SIZE) || "s");
-
-    function updateSourceButton() {
-      const labels = {
-        mixed: "Source: Curated + Web",
-        curated: "Source: Curated Only",
-        web: "Source: Live Web Only"
-      };
-      elSourceToggleBtn.textContent = labels[sourceMode];
-    }
-    updateSourceButton();
-
-    elSourceToggleBtn.addEventListener("click", () => {
-      if (sourceMode === "mixed") sourceMode = "web";
-      else if (sourceMode === "web") sourceMode = "curated";
-      else sourceMode = "mixed";
-      localStorage.setItem(STORAGE_KEY_SOURCE, sourceMode);
-      updateSourceButton();
+    document.querySelectorAll(".size-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.body.dataset.size = btn.dataset.size;
+        document.querySelectorAll(".size-btn").forEach(b => b.classList.toggle("active", b === btn));
+      });
     });
 
-    function isChineseChar(ch) {
-      return /^[\u4e00-\u9fff\u3400-\u4dbf]$/.test(ch || "");
-    }
+    elGlossToggle.addEventListener("click", () => {
+      glossOn = !glossOn;
+      elGlossToggle.textContent = glossOn ? "Word Gloss: On" : "Word Gloss: Off";
+      elGlossToggle.classList.toggle("toggle-on", glossOn);
+      renderGloss();
+    });
 
-    function isPunctuation(ch) {
-      return /^[，。？！；、：,.;:!?“”‘’"'（）()《》【】—…·\-\s]+$/.test(ch || "");
-    }
+    elModeSourceBtn.addEventListener("click", () => {
+      useWebHitokoto = !useWebHitokoto;
+      elModeSourceBtn.textContent = useWebHitokoto ? "Web (Hitokoto)" : "Aligned Bank";
+    });
 
-    function getToneNumber(pinyinStr) {
-      if (!pinyinStr) return 5;
-      if (/[āēīōūǖ]/.test(pinyinStr)) return 1;
-      if (/[áéíóúǘ]/.test(pinyinStr)) return 2;
-      if (/[ǎěǐǒǔǚ]/.test(pinyinStr)) return 3;
-      if (/[àèìòùǜ]/.test(pinyinStr)) return 4;
-      return 5;
-    }
-
-    function buildTokensFromChinese(text) {
-      const segmenter = (typeof Intl !== "undefined" && Intl.Segmenter)
-        ? new Intl.Segmenter("zh-CN", { granularity: "word" })
-        : null;
-
-      const words = segmenter
-        ? Array.from(segmenter.segment(text)).map(s => s.segment)
-        : Array.from(text);
-
-      const tokens = [];
-      let nextWordId = 1;
-
-      words.forEach(word => {
-        const trimmed = word.trim();
-        if (!trimmed) return;
-
-        if (isPunctuation(trimmed)) {
-          Array.from(trimmed).forEach(ch => tokens.push({ isBreak: true, char: ch }));
-          return;
-        }
-
-        const hasChinese = Array.from(trimmed).some(isChineseChar);
-        if (!hasChinese) {
-          tokens.push({ char: trimmed, pinyin: "", tone: 5, wordId: null });
-          return;
-        }
-
-        const wid = nextWordId++;
-        const pyList = (window.pinyinPro)
-          ? window.pinyinPro.pinyin(trimmed, { toneType: "symbol", type: "array" })
-          : [];
-
-        Array.from(trimmed).forEach((ch, idx) => {
-          if (isChineseChar(ch)) {
-            const py = pyList[idx] || "";
-            tokens.push({ char: ch, pinyin: py, tone: getToneNumber(py), wordId: wid });
-          } else {
-            tokens.push({ char: ch, pinyin: "", tone: 5, wordId: wid });
-          }
-        });
+    function selectId(id) {
+      if (!id) return;
+      activeId = activeId === id ? null : id;
+      document.querySelectorAll("[data-id]").forEach(el => {
+        el.classList.toggle("highlighted", activeId !== null && el.dataset.id === activeId);
       });
-
-      return tokens;
+      renderGloss();
     }
 
-    async function fetchLiveSentence() {
-      const res = await fetch("https://v1.hitokoto.cn/?c=d&c=e&c=h&c=i&c=k&encode=json");
-      if (!res.ok) throw new Error("Hitokoto fetch failed");
-      const data = await res.json();
-      const chinese = (data.hitokoto || "").trim();
-      if (!chinese) throw new Error("Empty sentence");
-
-      let english = "Translation unavailable offline.";
-      try {
-        const trRes = await fetch(
-          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(chinese)}&langpair=zh-CN|en`
-        );
-        if (trRes.ok) {
-          const trData = await trRes.json();
-          if (trData?.responseData?.translatedText) {
-            english = trData.responseData.translatedText;
-          }
-        }
-      } catch (e) {}
-
-      return {
-        category: "Live Web",
-        source: data.from ? `From: ${data.from}` : "Hitokoto Web Feed",
-        chinese,
-        english,
-        englishParts: null,
-        tokens: buildTokensFromChinese(chinese)
-      };
-    }
-
-    function pickCuratedSentence() {
-      let idx = Math.floor(Math.random() * CURATED_SENTENCES.length);
-      if (CURATED_SENTENCES.length > 1 && idx === lastCuratedIdx) {
-        idx = (idx + 1) % CURATED_SENTENCES.length;
+    function renderGloss() {
+      if (!glossOn || !activeId) {
+        elGlossBar.innerHTML = "";
+        return;
       }
-      lastCuratedIdx = idx;
-      return CURATED_SENTENCES[idx];
-    }
-
-    async function loadNewSentence() {
-      activeWordId = null;
-      elNewBtn.disabled = true;
-      elContent.innerHTML = '<div class="loading" style="text-align:center;">Fetching sentence...</div>';
-
-      try {
-        if (sourceMode === "curated") {
-          currentSentence = pickCuratedSentence();
-        } else if (sourceMode === "web") {
-          currentSentence = await fetchLiveSentence();
-        } else {
-          // Mixed: alternate/random between curated aligned bank and live web
-          if (Math.random() < 0.5) {
-            currentSentence = pickCuratedSentence();
-          } else {
-            currentSentence = await fetchLiveSentence();
-          }
-        }
-      } catch (err) {
-        // Graceful fallback to curated if web API is unreachable
-        currentSentence = pickCuratedSentence();
+      const zh = current.zhUnits.find(u => u.id === activeId);
+      const en = current.enUnits.find(u => u.id === activeId);
+      if (!zh && !en) {
+        elGlossBar.innerHTML = "";
+        return;
       }
-
-      elNewBtn.disabled = false;
-      render();
-    }
-
-    function groupTokensForDisplay(tokens) {
-      const groups = [];
-      let current = null;
-      tokens.forEach((tok, idx) => {
-        const isBreak = Boolean(tok.isBreak) || (!isChineseChar(tok.char) && isPunctuation(tok.char));
-        if (isBreak) {
-          if (current) { groups.push(current); current = null; }
-          groups.push({ isBreak: true, char: tok.char });
-        } else {
-          const wid = tok.wordId !== undefined && tok.wordId !== null ? tok.wordId : `single_${idx}`;
-          if (current && current.wordId === wid) {
-            current.tokens.push(tok);
-          } else {
-            if (current) groups.push(current);
-            current = { isBreak: false, wordId: wid, hasRealId: tok.wordId != null, tokens: [tok] };
-          }
-        }
-      });
-      if (current) groups.push(current);
-      return groups;
-    }
-
-    function highlightWord(wordId) {
-      activeWordId = (activeWordId === wordId) ? null : wordId;
-      document.querySelectorAll("[data-wid]").forEach(el => {
-        el.classList.toggle(
-          "highlighted",
-          activeWordId !== null && String(el.dataset.wid) === String(activeWordId)
-        );
-      });
+      elGlossBar.innerHTML = `<span class="gloss-pill"><strong>#${activeId}</strong>${zh ? zh.text : ""} ${zh?.pinyin ? `(${zh.pinyin})` : ""} → ${en ? en.text : ""}</span>`;
     }
 
     function render() {
-      if (!currentSentence) return;
-      elCategoryBadge.textContent = currentSentence.category || "Sentence";
-      elSourceMeta.textContent = currentSentence.source || "";
-      elContent.innerHTML = "";
+      elSourceLabel.textContent = current.source || "Sentence";
+      elHanzi.innerHTML = "";
+      elEnglish.innerHTML = "";
 
-      const flow = document.createElement("div");
-      flow.className = "sentence-flow";
-
-      const groups = groupTokensForDisplay(currentSentence.tokens || []);
-      groups.forEach(group => {
-        if (group.isBreak) {
+      current.zhUnits.forEach(u => {
+        if (u.punct) {
           const p = document.createElement("span");
-          p.className = "punct-break";
-          p.textContent = group.char;
-          flow.appendChild(p);
+          p.className = "punct";
+          p.textContent = u.punct;
+          elHanzi.appendChild(p);
           return;
         }
+        const group = document.createElement("div");
+        group.className = "word-group";
+        group.dataset.id = u.id;
+        if (activeId === u.id) group.classList.add("highlighted");
+        group.addEventListener("click", () => selectId(u.id));
 
-        const wg = document.createElement("div");
-        wg.className = "word-group";
-        if (group.hasRealId) {
-          wg.dataset.wid = group.wordId;
-          wg.addEventListener("click", () => highlightWord(group.wordId));
-        }
+        const py = document.createElement("div");
+        py.className = `pinyin-joined t${u.tones?.[0] || 5}`;
+        py.textContent = u.pinyin || "";
 
-        const charsWrap = document.createElement("div");
-        charsWrap.className = "word-chars";
-
-        group.tokens.forEach(tok => {
-          if (!isChineseChar(tok.char)) {
-            const span = document.createElement("span");
-            span.className = "inline-latin";
-            span.textContent = tok.char;
-            charsWrap.appendChild(span);
-            return;
-          }
-
-          const cb = document.createElement("div");
-          cb.className = "char-box";
-
-          const py = document.createElement("span");
-          py.className = `pinyin t${tok.tone || 5}`;
-          py.textContent = tok.pinyin || "";
-
-          const hz = document.createElement("span");
-          hz.className = `hanzi t${tok.tone || 5}`;
-          hz.textContent = tok.char;
-
-          cb.appendChild(py);
-          cb.appendChild(hz);
-          charsWrap.appendChild(cb);
+        const hz = document.createElement("div");
+        hz.className = "hanzi-joined";
+        Array.from(u.text).forEach((ch, i) => {
+          const span = document.createElement("span");
+          span.className = `t${u.tones?.[i] || u.tones?.[0] || 5}`;
+          span.textContent = ch;
+          hz.appendChild(span);
         });
 
-        wg.appendChild(charsWrap);
+        const ul = document.createElement("div");
+        ul.className = "unit-underline";
+        ul.textContent = u.id;
 
-        if (group.hasRealId && currentSentence.englishParts) {
-          const ul = document.createElement("div");
-          ul.className = "word-underline";
-          ul.textContent = group.wordId;
-          wg.appendChild(ul);
-        }
-
-        flow.appendChild(wg);
+        group.append(py, hz, ul);
+        elHanzi.appendChild(group);
       });
 
-      const eng = document.createElement("div");
-      eng.className = "english-flow";
+      current.enUnits.forEach(u => {
+        if (u.punct) {
+          const p = document.createElement("span");
+          p.className = "punct";
+          p.textContent = u.punct;
+          elEnglish.appendChild(p);
+          return;
+        }
+        const part = document.createElement("div");
+        part.className = "eng-part";
+        part.dataset.id = u.id;
+        if (activeId === u.id) part.classList.add("highlighted");
+        part.addEventListener("click", () => selectId(u.id));
 
-      if (Array.isArray(currentSentence.englishParts) && currentSentence.englishParts.length > 0) {
-        currentSentence.englishParts.forEach(part => {
-          const ep = document.createElement("span");
-          ep.className = "eng-part";
-          const txt = document.createElement("span");
-          txt.textContent = part.text;
-          ep.appendChild(txt);
+        const txt = document.createElement("div");
+        txt.className = "eng-text";
+        txt.textContent = u.text;
 
-          if (part.wordId !== null && part.wordId !== undefined) {
-            ep.dataset.wid = part.wordId;
-            ep.addEventListener("click", () => highlightWord(part.wordId));
-            const ul = document.createElement("span");
-            ul.className = "eng-underline";
-            ul.textContent = part.wordId;
-            ep.appendChild(ul);
-          }
-          eng.appendChild(ep);
-        });
-        elHintBar.textContent = "Tap any Chinese word or English phrase to highlight its match.";
-      } else {
-        eng.textContent = currentSentence.english || "";
-        elHintBar.textContent = "Live web sentence: tap any Chinese word to highlight its Pinyin & characters.";
-      }
+        const ul = document.createElement("div");
+        ul.className = "unit-underline";
+        ul.textContent = u.id;
 
-      elContent.appendChild(flow);
-      elContent.appendChild(eng);
+        part.append(txt, ul);
+        elEnglish.appendChild(part);
+      });
+
+      renderGloss();
     }
 
-    elNewBtn.addEventListener("click", loadNewSentence);
-
-    elCopyBtn.addEventListener("click", async () => {
-      if (!currentSentence?.chinese) return;
-      try {
-        await navigator.clipboard.writeText(currentSentence.chinese);
-        elCopyBtn.textContent = "Copied!";
-        elCopyBtn.classList.add("btn-success");
-        setTimeout(() => {
-          elCopyBtn.textContent = "Copy Chinese";
-          elCopyBtn.classList.remove("btn-success");
-        }, 1200);
-      } catch (err) {
-        const ta = document.createElement("textarea");
-        ta.value = currentSentence.chinese;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
-        elCopyBtn.textContent = "Copied!";
-        setTimeout(() => { elCopyBtn.textContent = "Copy Chinese"; }, 1200);
+    async function loadNewSentence() {
+      activeId = null;
+      if (!useWebHitokoto) {
+        index = (index + 1) % SENTENCES.length;
+        current = SENTENCES[index];
+        render();
+        return;
       }
+
+      try {
+        const res = await fetch("https://v1.hitokoto.cn/?encode=json");
+        const data = await res.json();
+        const text = (data.hitokoto || "").trim();
+        const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
+        const parts = Array.from(seg.segment(text)).map(s => s.segment.trim()).filter(Boolean);
+
+        const zhUnits = [];
+        const enUnits = [];
+        let idCounter = 1;
+
+        parts.forEach(p => {
+          if (/^[，。？！；、：,.!?…“”‘’（）()]+$/.test(p)) {
+            zhUnits.push({ punct: p });
+            enUnits.push({ punct: p });
+          } else {
+            const id = String(idCounter++);
+            zhUnits.push({ id, text: p, pinyin: "", tones: [1] });
+            enUnits.push({ id, text: p });
+          }
+        });
+
+        let translated = "";
+        try {
+          const tr = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-CN|en`);
+          const trJson = await tr.json();
+          translated = trJson?.responseData?.translatedText || "";
+        } catch {}
+
+        current = {
+          source: `Hitokoto Web${translated ? " — " + translated : ""}`,
+          chinese: text,
+          zhUnits,
+          enUnits
+        };
+        render();
+      } catch {
+        index = (index + 1) % SENTENCES.length;
+        current = SENTENCES[index];
+        render();
+      }
+    }
+
+    document.getElementById("newBtn").addEventListener("click", loadNewSentence);
+    document.getElementById("copyBtn").addEventListener("click", async () => {
+      const raw = current.chinese || current.zhUnits.map(u => u.text || u.punct || "").join("");
+      await navigator.clipboard.writeText(raw);
+      const btn = document.getElementById("copyBtn");
+      btn.textContent = "Copied!";
+      setTimeout(() => (btn.textContent = "Copy Chinese"), 1100);
     });
 
-    // Load initial sentence immediately
-    currentSentence = pickCuratedSentence();
     render();
   </script>
 </body>
