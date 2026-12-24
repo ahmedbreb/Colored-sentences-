@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Random Chinese Sentence Explorer</title>
+  <title>Random Chinese Sentence</title>
   <script src="https://unpkg.com/pinyin-pro@3.26.0/dist/index.js"></script>
   <style>
     :root {
@@ -16,24 +16,20 @@
       --accent: #58a6ff;
       --success: #3fb950;
 
-      --tone-1: #58a6ff;
-      --tone-2: #3fb950;
-      --tone-3: #d29922;
-      --tone-4: #f85149;
-      --tone-5: #8b949e;
-
-      --hanzi-size: 1.55rem;
-      --pinyin-size: 0.82rem;
-      --word-id-size: 0.7rem;
+      --hanzi-size: 1.65rem;
+      --pinyin-size: 1.05rem;
       --eng-size: 1.05rem;
     }
 
-    body[data-size="xs"] { --hanzi-size: 1.2rem; --pinyin-size: 0.68rem; --word-id-size: 0.6rem; --eng-size: 0.88rem; }
-    body[data-size="s"]  { --hanzi-size: 1.55rem; --pinyin-size: 0.82rem; --word-id-size: 0.7rem; --eng-size: 1.05rem; }
-    body[data-size="m"]  { --hanzi-size: 1.95rem; --pinyin-size: 0.96rem; --word-id-size: 0.76rem; --eng-size: 1.18rem; }
-    body[data-size="l"]  { --hanzi-size: 2.35rem; --pinyin-size: 1.12rem; --word-id-size: 0.82rem; --eng-size: 1.3rem; }
+    body[data-size="xs"] { --hanzi-size: 1.25rem; --pinyin-size: 0.88rem; --eng-size: 0.9rem; }
+    body[data-size="s"]  { --hanzi-size: 1.65rem; --pinyin-size: 1.05rem; --eng-size: 1.05rem; }
+    body[data-size="m"]  { --hanzi-size: 2.05rem; --pinyin-size: 1.2rem;  --eng-size: 1.18rem; }
+    body[data-size="l"]  { --hanzi-size: 2.45rem; --pinyin-size: 1.35rem; --eng-size: 1.3rem; }
 
-    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
 
     body {
       margin: 0;
@@ -43,508 +39,395 @@
       min-height: 100dvh;
       display: flex;
       flex-direction: column;
-      user-select: none;
     }
 
     header {
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 8px;
-      padding: 10px 14px;
-      background: rgba(22, 27, 34, 0.94);
+      padding: 12px 16px;
+      background: rgba(22, 27, 34, 0.92);
       border-bottom: 1px solid var(--border);
-      flex-wrap: wrap;
     }
 
-    .header-left, .controls { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-
-    button.btn {
-      background: var(--surface-2);
+    .app-title {
+      font-size: 0.95rem;
+      font-weight: 700;
       color: var(--text);
+    }
+
+    .size-group {
+      display: inline-flex;
+      background: var(--surface-2);
       border: 1px solid var(--border);
       border-radius: 7px;
-      padding: 6px 12px;
-      font-size: 0.84rem;
-      font-weight: 600;
+      overflow: hidden;
+    }
+
+    .size-btn {
+      background: transparent;
+      border: none;
+      color: var(--muted);
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      font-weight: 700;
       cursor: pointer;
     }
-    button.btn-primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
-    button.btn.toggle-on { background: rgba(63, 185, 80, 0.18); border-color: var(--success); color: var(--success); }
 
-    .size-group { display: inline-flex; background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px; overflow: hidden; }
-    .size-btn { background: transparent; border: none; color: var(--muted); padding: 5px 8px; font-size: 0.75rem; font-weight: 700; cursor: pointer; }
-    .size-btn.active { background: var(--accent); color: #0d1117; }
+    .size-btn.active {
+      background: var(--accent);
+      color: #0d1117;
+    }
 
-    main { flex: 1; display: flex; align-items: center; justify-content: center; padding: 18px 14px 32px; }
+    main {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 16px 100px;
+    }
 
     .card {
       width: 100%;
-      max-width: 760px;
+      max-width: 720px;
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 16px;
-      padding: 22px 20px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.5);
+      padding: 26px 22px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
     }
 
-    .card-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 22px; }
+    .source-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 20px;
+      flex-wrap: wrap;
+    }
 
     .badge {
-      font-size: 0.75rem;
-      font-weight: 800;
-      letter-spacing: 0.08em;
+      font-size: 0.74rem;
+      font-weight: 700;
+      letter-spacing: 0.05em;
       text-transform: uppercase;
-      padding: 5px 11px;
-      border-radius: 8px;
+      padding: 4px 10px;
+      border-radius: 999px;
       background: rgba(88, 166, 255, 0.14);
       color: var(--accent);
       border: 1px solid rgba(88, 166, 255, 0.35);
     }
 
-    .sentence-flow, .english-flow {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      align-items: flex-end;
-      gap: 12px 14px;
-      text-align: center;
-    }
-
-    .divider { height: 1px; background: var(--border); margin: 22px 0; }
-
-    .word-group, .eng-part {
-      display: inline-flex;
-      flex-direction: column;
-      align-items: center;
-      cursor: pointer;
-      padding: 4px 6px 2px;
-      border-radius: 6px;
-      transition: background 0.12s ease;
-    }
-
-    .word-group.highlighted, .eng-part.highlighted {
-      background: rgba(88, 166, 255, 0.38);
-      outline: 1px solid var(--accent);
-    }
-
-    .pinyin-joined { font-size: var(--pinyin-size); line-height: 1.15; margin-bottom: 3px; white-space: nowrap; }
-    .hanzi-joined { display: inline-flex; font-size: var(--hanzi-size); font-weight: 700; line-height: 1.15; letter-spacing: 0; }
-    .eng-text { font-size: var(--eng-size); line-height: 1.35; color: var(--text); margin-bottom: 2px; }
-
-    /* Solid line under every complete word */
-    .word-line {
-      width: 100%;
-      min-width: 24px;
-      border-bottom: 2px solid #48566a;
-      margin-top: 4px;
-      padding-bottom: 2px;
-      font-size: var(--word-id-size);
+    .origin-text {
+      font-size: 0.8rem;
       color: var(--muted);
-      line-height: 1.1;
-      text-align: center;
     }
-    .word-group.highlighted .word-line,
-    .eng-part.highlighted .word-line {
-      border-bottom-color: var(--accent);
+
+    .hanzi-block {
+      font-size: var(--hanzi-size);
+      font-weight: 600;
+      line-height: 1.5;
+      color: #ffffff;
+      margin-bottom: 16px;
+      word-break: break-word;
+    }
+
+    .pinyin-block {
+      font-size: var(--pinyin-size);
+      line-height: 1.6;
       color: var(--accent);
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      margin-bottom: 14px;
+      word-break: break-word;
     }
 
-    .punct { font-size: var(--hanzi-size); color: var(--muted); padding: 0 2px 12px; align-self: flex-end; }
+    .english-block {
+      font-size: var(--eng-size);
+      line-height: 1.6;
+      color: #d0d7de;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      word-break: break-word;
+    }
 
-    .gloss-bar { margin-top: 16px; min-height: 32px; display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 8px; }
-    .gloss-pill {
+    .muted {
+      color: var(--muted);
+    }
+
+    /* Bottom Action Bar */
+    .bottom-bar {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+      background: rgba(13, 17, 23, 0.96);
+      backdrop-filter: blur(8px);
+      border-top: 1px solid var(--border);
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .bottom-bar-inner {
+      width: 100%;
+      max-width: 720px;
+      display: flex;
+      gap: 10px;
+    }
+
+    button.action-btn {
+      flex: 1;
+      padding: 14px 16px;
+      border-radius: 10px;
+      font-size: 0.95rem;
+      font-weight: 700;
+      cursor: pointer;
+      border: 1px solid var(--border);
       background: var(--surface-2);
-      border: 1px solid rgba(63, 185, 80, 0.45);
       color: var(--text);
-      border-radius: 999px;
-      padding: 5px 14px;
-      font-size: 0.86rem;
+      touch-action: manipulation;
     }
-    .gloss-pill strong { color: var(--success); margin-right: 6px; }
 
-    .meta-row { margin-top: 12px; display: flex; justify-content: space-between; font-size: 0.78rem; color: var(--muted); gap: 8px; flex-wrap: wrap; }
+    button.action-btn:active {
+      transform: scale(0.98);
+    }
 
-    .t1 { color: var(--tone-1); }
-    .t2 { color: var(--tone-2); }
-    .t3 { color: var(--tone-3); }
-    .t4 { color: var(--tone-4); }
-    .t5 { color: var(--tone-5); }
+    button.action-btn:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+    }
+
+    button.btn-primary {
+      background: var(--accent);
+      color: #0d1117;
+      border-color: var(--accent);
+      flex: 1.3;
+    }
+
+    button.btn-copied {
+      background: rgba(63, 185, 80, 0.18);
+      border-color: var(--success);
+      color: var(--success);
+    }
   </style>
 </head>
 <body data-size="s">
   <header>
-    <div class="header-left">
-      <button class="btn btn-primary" id="newBtn">New Sentence</button>
-      <button class="btn" id="copyBtn">Copy Chinese</button>
-    </div>
-    <div class="controls">
-      <button class="btn" id="modeSourceBtn">Aligned Bank</button>
-      <div class="size-group" id="sizeGroup">
-        <button class="size-btn" data-size="xs">XS</button>
-        <button class="size-btn active" data-size="s">S</button>
-        <button class="size-btn" data-size="m">M</button>
-        <button class="size-btn" data-size="l">L</button>
-      </div>
+    <span class="app-title">Random Chinese</span>
+    <div class="size-group" id="sizeGroup">
+      <button class="size-btn" data-size="xs">XS</button>
+      <button class="size-btn active" data-size="s">S</button>
+      <button class="size-btn" data-size="m">M</button>
+      <button class="size-btn" data-size="l">L</button>
     </div>
   </header>
 
   <main>
     <div class="card">
-      <div class="card-top">
-        <span class="badge" id="badge">Preview</span>
-        <button class="btn toggle-on" id="glossToggle">Word Gloss: On</button>
+      <div class="source-row">
+        <span class="badge" id="sourceBadge">Loading...</span>
+        <span class="origin-text" id="originText"></span>
       </div>
 
-      <div class="sentence-flow" id="hanziArea"></div>
-      <div class="divider"></div>
-      <div class="english-flow" id="englishArea"></div>
-
-      <div class="gloss-bar" id="glossBar"></div>
-      <div class="meta-row">
-        <span id="sourceLabel">Aligned Sentence</span>
-        <span>Tap any Chinese word to highlight its English match</span>
-      </div>
+      <div class="hanzi-block" id="hanziText">...</div>
+      <div class="pinyin-block" id="pinyinText"></div>
+      <div class="english-block" id="englishText"></div>
     </div>
   </main>
 
+  <div class="bottom-bar">
+    <div class="bottom-bar-inner">
+      <button class="action-btn" id="copyBtn">Copy Chinese</button>
+      <button class="action-btn btn-primary" id="generateBtn">Generate Sentence</button>
+    </div>
+  </div>
+
   <script>
-    const SENTENCES = [
+    const elBadge = document.getElementById("sourceBadge");
+    const elOrigin = document.getElementById("originText");
+    const elHanzi = document.getElementById("hanziText");
+    const elPinyin = document.getElementById("pinyinText");
+    const elEnglish = document.getElementById("englishText");
+    const elGenerateBtn = document.getElementById("generateBtn");
+    const elCopyBtn = document.getElementById("copyBtn");
+
+    let currentChinese = "";
+    const SIZE_KEY = "rand_zh_size_v1";
+
+    // Font size persistence
+    function applySize(size) {
+      const valid = ["xs", "s", "m", "l"].includes(size) ? size : "s";
+      document.body.setAttribute("data-size", valid);
+      localStorage.setItem(SIZE_KEY, valid);
+      document.querySelectorAll(".size-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.size === valid);
+      });
+    }
+    document.querySelectorAll(".size-btn").forEach(btn => {
+      btn.addEventListener("click", () => applySize(btn.dataset.size));
+    });
+    applySize(localStorage.getItem(SIZE_KEY) || "s");
+
+    // Multiple online sentence sources picked at random
+    const SOURCES = [
       {
-        source: "Drama / Dialogue",
-        chinese: "为什么男主角说男女之间不存在真正的友谊？",
-        zhUnits: [
-          { id: "1", text: "为什么", pinyin: "wèishénme", tones: [4, 2, 5], gloss: "why" },
-          { id: "3", text: "男主角", pinyin: "nánzhǔjué", tones: [2, 3, 2], gloss: "male lead" },
-          { id: "4", text: "说", pinyin: "shuō", tones: [1], gloss: "say" },
-          { id: "6", text: "男女之间", pinyin: "nán nǚ zhījiān", tones: [2, 3, 1, 1], gloss: "between men and women" },
-          { id: "7", text: "不存在", pinyin: "bù cúnzài", tones: [4, 2, 4], gloss: "does not exist" },
-          { id: "8", text: "真正的", pinyin: "zhēnzhèng de", tones: [1, 4, 5], gloss: "true" },
-          { id: "9", text: "友谊", pinyin: "yǒuyì", tones: [3, 4], gloss: "friendship" },
-          { punct: "？" }
-        ],
-        enUnits: [
-          { id: "1", text: "Why" },
-          { id: "2", text: "does" },
-          { id: "3", text: "the male lead" },
-          { id: "4", text: "say" },
-          { id: "5", text: "that" },
-          { id: "6", text: "between men and women" },
-          { id: "7", text: "does not exist" },
-          { id: "8", text: "true" },
-          { id: "9", text: "friendship" },
-          { punct: "？" }
-        ]
+        name: "Hitokoto · Literature",
+        fetch: async () => {
+          const res = await fetch("https://v1.hitokoto.cn/?c=d&encode=json");
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+          return {
+            chinese: (data.hitokoto || "").trim(),
+            origin: data.from ? `《${data.from}》` : ""
+          };
+        }
       },
       {
-        source: "Social Media",
-        chinese: "熬夜虽然一时爽，但第二天起床真的太痛苦了。",
-        zhUnits: [
-          { id: "1", text: "熬夜", pinyin: "áoyè", tones: [2, 4], gloss: "staying up late" },
-          { id: "2", text: "虽然", pinyin: "suīrán", tones: [1, 2], gloss: "although" },
-          { id: "3", text: "一时爽", pinyin: "yīshíshuǎng", tones: [1, 2, 3], gloss: "feels great briefly" },
-          { punct: "，" },
-          { id: "4", text: "但", pinyin: "dàn", tones: [4], gloss: "but" },
-          { id: "5", text: "第二天", pinyin: "dì'èrtiān", tones: [4, 4, 1], gloss: "the next day" },
-          { id: "6", text: "起床", pinyin: "qǐchuáng", tones: [3, 2], gloss: "waking up" },
-          { id: "7", text: "真的", pinyin: "zhēnde", tones: [1, 5], gloss: "really" },
-          { id: "8", text: "太痛苦了", pinyin: "tàitòngkǔle", tones: [4, 4, 3, 5], gloss: "too painful" },
-          { punct: "。" }
-        ],
-        enUnits: [
-          { id: "1", text: "staying up late" },
-          { id: "2", text: "Although" },
-          { id: "3", text: "feels great briefly" },
-          { punct: "，" },
-          { id: "4", text: "but" },
-          { id: "5", text: "the next day" },
-          { id: "6", text: "waking up" },
-          { id: "7", text: "really" },
-          { id: "8", text: "is too painful" },
-          { punct: "。" }
-        ]
+        name: "Hitokoto · Anime",
+        fetch: async () => {
+          const res = await fetch("https://v1.hitokoto.cn/?c=a&encode=json");
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+          return {
+            chinese: (data.hitokoto || "").trim(),
+            origin: data.from ? `《${data.from}》` : ""
+          };
+        }
+      },
+      {
+        name: "Hitokoto · Quotes",
+        fetch: async () => {
+          const res = await fetch("https://v1.hitokoto.cn/?c=i&c=k&encode=json");
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+          return {
+            chinese: (data.hitokoto || "").trim(),
+            origin: data.from ? `— ${data.from}` : ""
+          };
+        }
+      },
+      {
+        name: "Hitokoto · Online Prose",
+        fetch: async () => {
+          const res = await fetch("https://v1.hitokoto.cn/?c=e&c=h&encode=json");
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+          return {
+            chinese: (data.hitokoto || "").trim(),
+            origin: data.from ? `— ${data.from}` : ""
+          };
+        }
+      },
+      {
+        name: "Jinrishici · Poetry",
+        fetch: async () => {
+          const res = await fetch("https://v1.jinrishici.com/all.json");
+          if (!res.ok) throw new Error("Failed");
+          const data = await res.json();
+          return {
+            chinese: (data.content || "").trim(),
+            origin: [data.author, data.origin ? `《${data.origin}》` : ""].filter(Boolean).join(" ")
+          };
+        }
       }
     ];
 
-    const STOPWORDS = new Set(["the","a","an","is","are","was","were","be","to","of","in","on","at","for","and","or","but","with","by","as","it","this","that","i","you","he","she","we","they","my","your","his","her","our","their","have","has","had","do","does","did","will","would","can","could"]);
-
-    const wordGlossCache = new Map();
-    let index = 0;
-    let activeId = null;
-    let glossOn = true;
-    let useWebHitokoto = false;
-    let current = SENTENCES[0];
-
-    const elHanzi = document.getElementById("hanziArea");
-    const elEnglish = document.getElementById("englishArea");
-    const elGlossBar = document.getElementById("glossBar");
-    const elGlossToggle = document.getElementById("glossToggle");
-    const elSourceLabel = document.getElementById("sourceLabel");
-    const elModeSourceBtn = document.getElementById("modeSourceBtn");
-
-    document.querySelectorAll(".size-btn").forEach(btn => {
-      btn.addEventListener("click", () => {
-        document.body.dataset.size = btn.dataset.size;
-        document.querySelectorAll(".size-btn").forEach(b => b.classList.toggle("active", b === btn));
-      });
-    });
-
-    elGlossToggle.addEventListener("click", () => {
-      glossOn = !glossOn;
-      elGlossToggle.textContent = glossOn ? "Word Gloss: On" : "Word Gloss: Off";
-      elGlossToggle.classList.toggle("toggle-on", glossOn);
-      renderGloss();
-    });
-
-    elModeSourceBtn.addEventListener("click", () => {
-      useWebHitokoto = !useWebHitokoto;
-      elModeSourceBtn.textContent = useWebHitokoto ? "Web (Hitokoto)" : "Aligned Bank";
-    });
-
-    function toneFromSyllable(py) {
-      if (/[āēīōūǖ]/.test(py)) return 1;
-      if (/[áéíóúǘ]/.test(py)) return 2;
-      if (/[ǎěǐǒǔǚ]/.test(py)) return 3;
-      if (/[àèìòùǜ]/.test(py)) return 4;
-      return 5;
-    }
-
-    function segmentChinese(text) {
-      if (typeof Intl !== "undefined" && Intl.Segmenter) {
-        const seg = new Intl.Segmenter("zh-CN", { granularity: "word" });
-        return Array.from(seg.segment(text)).map(s => s.segment.trim()).filter(Boolean);
+    function getPinyin(text) {
+      if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
+        return window.pinyinPro.pinyin(text, { toneType: "symbol" });
       }
-      return Array.from(text);
+      return "";
     }
 
-    async function lookupWordEnglish(word) {
-      if (wordGlossCache.has(word)) return wordGlossCache.get(word);
+    async function translateToEnglish(text) {
       try {
-        const res = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(word)}&langpair=zh-CN|en`);
+        const res = await fetch(
+          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-CN|en`
+        );
+        if (!res.ok) throw new Error("Translation failed");
         const data = await res.json();
-        const ans = (data?.responseData?.translatedText || "").trim();
-        wordGlossCache.set(word, ans);
-        return ans;
+        return (data?.responseData?.translatedText || "").trim();
       } catch {
         return "";
       }
     }
 
-    function highlightMatchingEnglish(glossText) {
-      if (!current.isWeb) return;
-      const keywords = (glossText || "")
-        .toLowerCase()
-        .replace(/[^a-z\s]/g, " ")
-        .split(/\s+/)
-        .filter(w => w.length >= 2 && !STOPWORDS.has(w));
+    async function generateSentence() {
+      elGenerateBtn.disabled = true;
+      elGenerateBtn.textContent = "Loading...";
+      elBadge.textContent = "Fetching...";
+      elOrigin.textContent = "";
+      elHanzi.innerHTML = '<span class="muted">Fetching random sentence...</span>';
+      elPinyin.textContent = "";
+      elEnglish.textContent = "";
 
-      document.querySelectorAll("#englishArea .eng-part").forEach(el => {
-        const w = (el.dataset.word || "").toLowerCase().replace(/[^a-z]/g, "");
-        const matched = w.length >= 2 && keywords.some(k => w === k || w.startsWith(k) || k.startsWith(w));
-        el.classList.toggle("highlighted", matched);
-      });
-    }
+      // Shuffle order so if one source fails we immediately try another
+      const shuffled = [...SOURCES].sort(() => Math.random() - 0.5);
+      let picked = null;
+      let result = null;
 
-    async function selectId(id) {
-      if (!id) return;
-      activeId = activeId === id ? null : id;
-
-      document.querySelectorAll("#hanziArea .word-group").forEach(el => {
-        el.classList.toggle("highlighted", activeId !== null && el.dataset.id === activeId);
-      });
-
-      if (!current.isWeb) {
-        document.querySelectorAll("#englishArea .eng-part").forEach(el => {
-          el.classList.toggle("highlighted", activeId !== null && el.dataset.id === activeId);
-        });
-        renderGloss();
-        return;
-      }
-
-      // Live Web mode: clear English highlights when deselecting
-      if (!activeId) {
-        document.querySelectorAll("#englishArea .eng-part").forEach(el => el.classList.remove("highlighted"));
-        renderGloss();
-        return;
-      }
-
-      const zh = current.zhUnits.find(u => u.id === activeId);
-      if (!zh) return;
-
-      if (!zh.gloss) {
-        elGlossBar.innerHTML = `<span class="gloss-pill"><strong>#${activeId}</strong>${zh.text} (${zh.pinyin}) → looking up...</span>`;
-        zh.gloss = await lookupWordEnglish(zh.text);
-      }
-
-      if (activeId === zh.id) {
-        highlightMatchingEnglish(zh.gloss);
-        renderGloss();
-      }
-    }
-
-    function renderGloss() {
-      if (!glossOn || !activeId) {
-        elGlossBar.innerHTML = "";
-        return;
-      }
-      const zh = current.zhUnits.find(u => u.id === activeId);
-      if (!zh) {
-        elGlossBar.innerHTML = "";
-        return;
-      }
-      const meaning = zh.gloss || "";
-      elGlossBar.innerHTML = `<span class="gloss-pill"><strong>#${activeId}</strong>${zh.text} (${zh.pinyin})${meaning ? ` → ${meaning}` : ""}</span>`;
-    }
-
-    function render() {
-      elSourceLabel.textContent = current.source || "Sentence";
-      elHanzi.innerHTML = "";
-      elEnglish.innerHTML = "";
-
-      current.zhUnits.forEach(u => {
-        if (u.punct) {
-          const p = document.createElement("span");
-          p.className = "punct";
-          p.textContent = u.punct;
-          elHanzi.appendChild(p);
-          return;
-        }
-        const group = document.createElement("div");
-        group.className = "word-group";
-        group.dataset.id = u.id;
-        if (activeId === u.id) group.classList.add("highlighted");
-        group.addEventListener("click", () => selectId(u.id));
-
-        const py = document.createElement("div");
-        py.className = `pinyin-joined t${u.tones?.[0] || 5}`;
-        py.textContent = u.pinyin || "";
-
-        const hz = document.createElement("div");
-        hz.className = "hanzi-joined";
-        Array.from(u.text).forEach((ch, i) => {
-          const span = document.createElement("span");
-          span.className = `t${u.tones?.[i] || u.tones?.[0] || 5}`;
-          span.textContent = ch;
-          hz.appendChild(span);
-        });
-
-        const ul = document.createElement("div");
-        ul.className = "word-line";
-        ul.textContent = u.id;
-
-        group.append(py, hz, ul);
-        elHanzi.appendChild(group);
-      });
-
-      current.enUnits.forEach(u => {
-        if (u.punct) {
-          const p = document.createElement("span");
-          p.className = "punct";
-          p.textContent = u.punct;
-          elEnglish.appendChild(p);
-          return;
-        }
-        const part = document.createElement("div");
-        part.className = "eng-part";
-        part.dataset.word = u.text;
-        if (u.id) {
-          part.dataset.id = u.id;
-          if (activeId === u.id) part.classList.add("highlighted");
-          part.addEventListener("click", () => selectId(u.id));
-        }
-
-        const txt = document.createElement("div");
-        txt.className = "eng-text";
-        txt.textContent = u.text;
-
-        part.append(txt);
-        if (u.id && !current.isWeb) {
-          const ul = document.createElement("div");
-          ul.className = "word-line";
-          ul.textContent = u.id;
-          part.append(ul);
-        }
-        elEnglish.appendChild(part);
-      });
-
-      renderGloss();
-    }
-
-    async function loadNewSentence() {
-      activeId = null;
-      if (!useWebHitokoto) {
-        index = (index + 1) % SENTENCES.length;
-        current = SENTENCES[index];
-        render();
-        return;
-      }
-
-      try {
-        // Favor modern prose/quotes (less classical poetry)
-        const res = await fetch("https://v1.hitokoto.cn/?c=d&c=h&c=k&c=e&encode=json");
-        const data = await res.json();
-        const text = (data.hitokoto || "").trim();
-        const parts = segmentChinese(text);
-
-        const zhUnits = [];
-        let idCounter = 1;
-
-        parts.forEach(p => {
-          if (/^[，。？！；、：,.!?…“”‘’（）()]+$/.test(p)) {
-            zhUnits.push({ punct: p });
-            return;
-          }
-          const pyArr = window.pinyinPro
-            ? window.pinyinPro.pinyin(p, { toneType: "symbol", type: "array" })
-            : [];
-          const tones = pyArr.map(toneFromSyllable);
-          zhUnits.push({
-            id: String(idCounter++),
-            text: p,
-            pinyin: pyArr.join(""),
-            tones: tones.length ? tones : [5],
-            gloss: ""
-          });
-        });
-
-        let translated = "";
+      for (const src of shuffled) {
         try {
-          const tr = await fetch(`https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-CN|en`);
-          const trJson = await tr.json();
-          translated = trJson?.responseData?.translatedText || "";
-        } catch {}
-
-        const enUnits = translated
-          ? translated.split(/(\s+|[,.;:!?]+)/).filter(t => t.trim()).map(t => (
-              /^[.,;!?]+$/.test(t) ? { punct: t } : { text: t }
-            ))
-          : [{ text: "(No English translation)" }];
-
-        current = {
-          isWeb: true,
-          source: data.from ? `Hitokoto Web — ${data.from}` : "Hitokoto Web",
-          chinese: text,
-          zhUnits,
-          enUnits
-        };
-        render();
-      } catch {
-        index = (index + 1) % SENTENCES.length;
-        current = SENTENCES[index];
-        render();
+          const data = await src.fetch();
+          if (data.chinese) {
+            picked = src;
+            result = data;
+            break;
+          }
+        } catch {
+          // Try next source
+        }
       }
+
+      if (!result) {
+        elBadge.textContent = "Offline / Error";
+        elHanzi.innerHTML = '<span class="muted">Could not reach online sources. Check your connection and try again.</span>';
+        elGenerateBtn.disabled = false;
+        elGenerateBtn.textContent = "Generate Sentence";
+        return;
+      }
+
+      currentChinese = result.chinese;
+      elBadge.textContent = picked.name;
+      elOrigin.textContent = result.origin || "";
+      elHanzi.textContent = result.chinese;
+      elPinyin.textContent = getPinyin(result.chinese);
+      elEnglish.innerHTML = '<span class="muted">Translating...</span>';
+
+      const eng = await translateToEnglish(result.chinese);
+      elEnglish.textContent = eng || "Translation unavailable right now.";
+
+      elGenerateBtn.disabled = false;
+      elGenerateBtn.textContent = "Generate Sentence";
     }
 
-    document.getElementById("newBtn").addEventListener("click", loadNewSentence);
-    document.getElementById("copyBtn").addEventListener("click", async () => {
-      const raw = current.chinese || current.zhUnits.map(u => u.text || u.punct || "").join("");
-      await navigator.clipboard.writeText(raw);
-      const btn = document.getElementById("copyBtn");
-      btn.textContent = "Copied!";
-      setTimeout(() => (btn.textContent = "Copy Chinese"), 1100);
-    });
+    async function copyChinese() {
+      if (!currentChinese) return;
+      try {
+        await navigator.clipboard.writeText(currentChinese);
+      } catch {
+        const ta = document.createElement("textarea");
+        ta.value = currentChinese;
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand("copy");
+        document.body.removeChild(ta);
+      }
+      elCopyBtn.textContent = "Copied!";
+      elCopyBtn.classList.add("btn-copied");
+      setTimeout(() => {
+        elCopyBtn.textContent = "Copy Chinese";
+        elCopyBtn.classList.remove("btn-copied");
+      }, 1200);
+    }
 
-    render();
+    elGenerateBtn.addEventListener("click", generateSentence);
+    elCopyBtn.addEventListener("click", copyChinese);
+
+    // Load first sentence on open
+    generateSentence();
   </script>
 </body>
 </html>
