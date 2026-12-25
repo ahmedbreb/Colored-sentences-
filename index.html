@@ -3,8 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Random Chinese Sentence</title>
-  <script src="https://unpkg.com/pinyin-pro@3.26.0/dist/index.js"></script>
+  <title>Aligned Chinese Sentence Deck</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -15,21 +14,18 @@
       --muted: #8b949e;
       --accent: #58a6ff;
       --success: #3fb950;
+      --warn: #d29922;
+      --danger: #f85149;
 
-      --hanzi-size: 1.65rem;
-      --pinyin-size: 1.05rem;
-      --eng-size: 1.05rem;
+      /* Tone colors */
+      --t1: #58a6ff;
+      --t2: #3fb950;
+      --t3: #d29922;
+      --t4: #f85149;
+      --t5: #8b949e;
     }
 
-    body[data-size="xs"] { --hanzi-size: 1.25rem; --pinyin-size: 0.88rem; --eng-size: 0.9rem; }
-    body[data-size="s"]  { --hanzi-size: 1.65rem; --pinyin-size: 1.05rem; --eng-size: 1.05rem; }
-    body[data-size="m"]  { --hanzi-size: 2.05rem; --pinyin-size: 1.2rem;  --eng-size: 1.18rem; }
-    body[data-size="l"]  { --hanzi-size: 2.45rem; --pinyin-size: 1.35rem; --eng-size: 1.3rem; }
-
-    * {
-      box-sizing: border-box;
-      -webkit-tap-highlight-color: transparent;
-    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
       margin: 0;
@@ -37,397 +33,453 @@
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       min-height: 100dvh;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
+    }
+
+    .app {
+      width: 100%;
+      max-width: 860px;
       display: flex;
       flex-direction: column;
-    }
-
-    header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 12px 16px;
-      background: rgba(22, 27, 34, 0.92);
-      border-bottom: 1px solid var(--border);
-    }
-
-    .app-title {
-      font-size: 0.95rem;
-      font-weight: 700;
-      color: var(--text);
-    }
-
-    .size-group {
-      display: inline-flex;
-      background: var(--surface-2);
-      border: 1px solid var(--border);
-      border-radius: 7px;
-      overflow: hidden;
-    }
-
-    .size-btn {
-      background: transparent;
-      border: none;
-      color: var(--muted);
-      padding: 5px 9px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      cursor: pointer;
-    }
-
-    .size-btn.active {
-      background: var(--accent);
-      color: #0d1117;
-    }
-
-    main {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 20px 16px 100px;
+      gap: 14px;
     }
 
     .card {
-      width: 100%;
-      max-width: 720px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 26px 22px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
     }
 
-    .source-row {
+    .top-bar {
       display: flex;
-      justify-content: space-between;
       align-items: center;
-      gap: 10px;
-      margin-bottom: 20px;
+      justify-content: space-between;
+      gap: 8px;
       flex-wrap: wrap;
     }
 
-    .badge {
-      font-size: 0.74rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
-      padding: 4px 10px;
-      border-radius: 999px;
-      background: rgba(88, 166, 255, 0.14);
-      color: var(--accent);
-      border: 1px solid rgba(88, 166, 255, 0.35);
-    }
-
-    .origin-text {
-      font-size: 0.8rem;
-      color: var(--muted);
-    }
-
-    .hanzi-block {
-      font-size: var(--hanzi-size);
-      font-weight: 600;
-      line-height: 1.5;
-      color: #ffffff;
-      margin-bottom: 16px;
-      word-break: break-word;
-    }
-
-    .pinyin-block {
-      font-size: var(--pinyin-size);
-      line-height: 1.6;
-      color: var(--accent);
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      margin-bottom: 14px;
-      word-break: break-word;
-    }
-
-    .english-block {
-      font-size: var(--eng-size);
-      line-height: 1.6;
-      color: #d0d7de;
-      padding-top: 14px;
-      border-top: 1px solid var(--border);
-      word-break: break-word;
-    }
-
-    .muted {
-      color: var(--muted);
-    }
-
-    /* Bottom Action Bar */
-    .bottom-bar {
-      position: fixed;
-      left: 0;
-      right: 0;
-      bottom: 0;
-      padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
-      background: rgba(13, 17, 23, 0.96);
-      backdrop-filter: blur(8px);
-      border-top: 1px solid var(--border);
+    .nav-group, .btn-group {
       display: flex;
-      justify-content: center;
-      gap: 10px;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .bottom-bar-inner {
-      width: 100%;
-      max-width: 720px;
-      display: flex;
-      gap: 10px;
-    }
-
-    button.action-btn {
-      flex: 1;
-      padding: 14px 16px;
-      border-radius: 10px;
-      font-size: 0.95rem;
+    .counter {
+      color: var(--muted);
+      font-size: 0.9rem;
       font-weight: 700;
-      cursor: pointer;
-      border: 1px solid var(--border);
+      min-width: 64px;
+      text-align: center;
+    }
+
+    button.btn {
       background: var(--surface-2);
       color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
       touch-action: manipulation;
     }
+    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.btn-primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+    button.btn-ok { background: rgba(63, 185, 80, 0.18); color: var(--success); border-color: var(--success); }
+    button.btn-warn { background: rgba(210, 153, 34, 0.18); color: var(--warn); border-color: var(--warn); }
 
-    button.action-btn:active {
-      transform: scale(0.98);
+    details summary {
+      cursor: pointer;
+      color: var(--muted);
+      font-size: 0.88rem;
+      font-weight: 600;
+      list-style: none;
     }
 
-    button.action-btn:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
+    textarea {
+      width: 100%;
+      min-height: 150px;
+      margin-top: 10px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      resize: vertical;
     }
 
-    button.btn-primary {
-      background: var(--accent);
-      color: #0d1117;
+    .status-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+
+    .status-err { color: var(--danger); font-weight: 600; }
+    .status-ok { color: var(--success); }
+
+    .sentence-num {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .chunks-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .chunk {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      min-width: 74px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .chunk:active { transform: scale(0.97); }
+    .chunk.active {
+      background: rgba(88, 166, 255, 0.16);
       border-color: var(--accent);
-      flex: 1.3;
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.25);
     }
 
-    button.btn-copied {
-      background: rgba(63, 185, 80, 0.18);
-      border-color: var(--success);
-      color: var(--success);
+    .chunk-id { font-size: 0.65rem; color: var(--muted); }
+    .chunk-zh { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+    .chunk-py { font-size: 0.84rem; line-height: 1.2; }
+    .chunk-en { font-size: 0.8rem; color: #c9d1d9; text-align: center; line-height: 1.25; }
+
+    .tone-1 { color: var(--t1); }
+    .tone-2 { color: var(--t2); }
+    .tone-3 { color: var(--t3); }
+    .tone-4 { color: var(--t4); }
+    .tone-5 { color: var(--t5); }
+
+    .translations {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+
+    .tr-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    .tr-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .tr-part {
+      border-radius: 4px;
+      padding: 1px 3px;
+      cursor: pointer;
+    }
+    .tr-part.active {
+      background: rgba(88, 166, 255, 0.28);
+      outline: 1px solid var(--accent);
     }
   </style>
 </head>
-<body data-size="s">
-  <header>
-    <span class="app-title">Random Chinese</span>
-    <div class="size-group" id="sizeGroup">
-      <button class="size-btn" data-size="xs">XS</button>
-      <button class="size-btn active" data-size="s">S</button>
-      <button class="size-btn" data-size="m">M</button>
-      <button class="size-btn" data-size="l">L</button>
-    </div>
-  </header>
-
-  <main>
-    <div class="card">
-      <div class="source-row">
-        <span class="badge" id="sourceBadge">Loading...</span>
-        <span class="origin-text" id="originText"></span>
+<body>
+  <div class="app">
+    <div class="card top-bar">
+      <div class="nav-group">
+        <button class="btn" id="prevBtn">← Prev</button>
+        <span class="counter" id="counter">0 / 0</span>
+        <button class="btn" id="nextBtn">Next →</button>
       </div>
-
-      <div class="hanzi-block" id="hanziText">...</div>
-      <div class="pinyin-block" id="pinyinText"></div>
-      <div class="english-block" id="englishText"></div>
+      <div class="btn-group">
+        <button class="btn btn-warn" id="copyPromptBtn">Copy LLM Format Prompt</button>
+        <button class="btn" id="clearBtn">Clear Saved</button>
+      </div>
     </div>
-  </main>
 
-  <div class="bottom-bar">
-    <div class="bottom-bar-inner">
-      <button class="action-btn" id="copyBtn">Copy Chinese</button>
-      <button class="action-btn btn-primary" id="generateBtn">Generate Sentence</button>
+    <div class="card">
+      <details id="inputDetails" open>
+        <summary>Paste / Edit Sentences (auto-saved)</summary>
+        <textarea id="rawInput" placeholder="Paste numbered sentences separated by ｜ ..."></textarea>
+        <div class="status-row">
+          <span id="statusMsg" class="status-ok">Ready</span>
+          <button class="btn btn-primary" id="parseBtn">Load Sentences</button>
+        </div>
+      </details>
+    </div>
+
+    <div class="card" id="viewerCard">
+      <div class="sentence-num" id="sentenceLabel">No sentences loaded</div>
+      <div class="chunks-wrap" id="chunksWrap"></div>
+      <div class="translations" id="translationsBox" style="display:none;">
+        <div class="tr-box">
+          <span class="tr-label">Literal / Chunked English</span>
+          <div id="literalEng"></div>
+        </div>
+        <div class="tr-box">
+          <span class="tr-label">Natural English Translation</span>
+          <div id="naturalEng"></div>
+        </div>
+      </div>
     </div>
   </div>
 
   <script>
-    const elBadge = document.getElementById("sourceBadge");
-    const elOrigin = document.getElementById("originText");
-    const elHanzi = document.getElementById("hanziText");
-    const elPinyin = document.getElementById("pinyinText");
-    const elEnglish = document.getElementById("englishText");
-    const elGenerateBtn = document.getElementById("generateBtn");
-    const elCopyBtn = document.getElementById("copyBtn");
+    const STORAGE_KEY = "aligned_zh_deck_v1";
+    const SAMPLE_INPUT = `1-
 
-    let currentChinese = "";
-    const SIZE_KEY = "rand_zh_size_v1";
+这座｜山脉｜是｜天然的｜"屏障"，｜挡住了｜北方的｜寒流。
 
-    // Font size persistence
-    function applySize(size) {
-      const valid = ["xs", "s", "m", "l"].includes(size) ? size : "s";
-      document.body.setAttribute("data-size", valid);
-      localStorage.setItem(SIZE_KEY, valid);
-      document.querySelectorAll(".size-btn").forEach(b => {
-        b.classList.toggle("active", b.dataset.size === valid);
-      });
-    }
-    document.querySelectorAll(".size-btn").forEach(btn => {
-      btn.addEventListener("click", () => applySize(btn.dataset.size));
-    });
-    applySize(localStorage.getItem(SIZE_KEY) || "s");
+Zhè zuò | shānmài | shì | tiānrán de | "píngzhàng", | dǎng zhù le | běifāng de | hánliú.
 
-    // Multiple online sentence sources picked at random
-    const SOURCES = [
-      {
-        name: "Hitokoto · Literature",
-        fetch: async () => {
-          const res = await fetch("https://v1.hitokoto.cn/?c=d&encode=json");
-          if (!res.ok) throw new Error("Failed");
-          const data = await res.json();
-          return {
-            chinese: (data.hitokoto || "").trim(),
-            origin: data.from ? `《${data.from}》` : ""
-          };
-        }
-      },
-      {
-        name: "Hitokoto · Anime",
-        fetch: async () => {
-          const res = await fetch("https://v1.hitokoto.cn/?c=a&encode=json");
-          if (!res.ok) throw new Error("Failed");
-          const data = await res.json();
-          return {
-            chinese: (data.hitokoto || "").trim(),
-            origin: data.from ? `《${data.from}》` : ""
-          };
-        }
-      },
-      {
-        name: "Hitokoto · Quotes",
-        fetch: async () => {
-          const res = await fetch("https://v1.hitokoto.cn/?c=i&c=k&encode=json");
-          if (!res.ok) throw new Error("Failed");
-          const data = await res.json();
-          return {
-            chinese: (data.hitokoto || "").trim(),
-            origin: data.from ? `— ${data.from}` : ""
-          };
-        }
-      },
-      {
-        name: "Hitokoto · Online Prose",
-        fetch: async () => {
-          const res = await fetch("https://v1.hitokoto.cn/?c=e&c=h&encode=json");
-          if (!res.ok) throw new Error("Failed");
-          const data = await res.json();
-          return {
-            chinese: (data.hitokoto || "").trim(),
-            origin: data.from ? `— ${data.from}` : ""
-          };
-        }
-      },
-      {
-        name: "Jinrishici · Poetry",
-        fetch: async () => {
-          const res = await fetch("https://v1.jinrishici.com/all.json");
-          if (!res.ok) throw new Error("Failed");
-          const data = await res.json();
-          return {
-            chinese: (data.content || "").trim(),
-            origin: [data.author, data.origin ? `《${data.origin}》` : ""].filter(Boolean).join(" ")
-          };
-        }
-      }
-    ];
+This | mountain range | is | a natural | "barrier," | blocked | the north's | cold current.
 
-    function getPinyin(text) {
-      if (window.pinyinPro && typeof window.pinyinPro.pinyin === "function") {
-        return window.pinyinPro.pinyin(text, { toneType: "symbol" });
-      }
-      return "";
+This mountain range is a natural "barrier" that blocks the cold currents from the north.
+
+2-
+
+语言｜不应该｜成为｜交流的｜"屏障"。
+
+Yǔyán | bù yīnggāi | chéngwéi | jiāoliú de | "píngzhàng".
+
+Language | should not | become | communication's | "barrier."
+
+Language should not become a "barrier" to communication.`;
+
+    const LLM_FORMAT_PROMPT = `Format my Chinese sentences using this EXACT layout (4 lines per numbered item, separated by blank lines, using | as the chunk delimiter):
+
+1-
+这座｜山脉｜是｜天然的｜"屏障"，｜挡住了｜北方的｜寒流。
+Zhè zuò | shānmài | shì | tiānrán de | "píngzhàng", | dǎng zhù le | běifāng de | hánliú.
+This | mountain range | is | a natural | "barrier," | blocked | the north's | cold current.
+This mountain range is a natural "barrier" that blocks the cold currents from the north.
+
+Rules:
+- Keep the exact same number of | chunks on lines 1, 2, and 3.
+- Line 1: Chinese chunks.
+- Line 2: Pinyin chunks with tone marks.
+- Line 3: Literal chunk-by-chunk English.
+- Line 4: Natural full English translation.
+
+Sentences:
+[PASTE SENTENCES HERE]`;
+
+    const PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#f85149", "#bc8cff", "#39d353", "#ffa657", "#ff7b72", "#79c0ff"];
+
+    let deck = [];
+    let currentIdx = 0;
+    let activeChunk = -1;
+
+    const elRaw = document.getElementById("rawInput");
+    const elStatus = document.getElementById("statusMsg");
+    const elCounter = document.getElementById("counter");
+    const elPrev = document.getElementById("prevBtn");
+    const elNext = document.getElementById("nextBtn");
+    const elLabel = document.getElementById("sentenceLabel");
+    const elChunks = document.getElementById("chunksWrap");
+    const elTrBox = document.getElementById("translationsBox");
+    const elLit = document.getElementById("literalEng");
+    const elNat = document.getElementById("naturalEng");
+
+    function splitPipe(line) {
+      return line.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
     }
 
-    async function translateToEnglish(text) {
-      try {
-        const res = await fetch(
-          `https://api.mymemory.translated.net/get?q=${encodeURIComponent(text)}&langpair=zh-CN|en`
-        );
-        if (!res.ok) throw new Error("Translation failed");
-        const data = await res.json();
-        return (data?.responseData?.translatedText || "").trim();
-      } catch {
-        return "";
-      }
+    function detectToneClass(pinyinChunk) {
+      const first = (pinyinChunk || "").trim().split(/\s+/)[0] || "";
+      if (/[āēīōūǖĀĒĪŌŪǕ]/.test(first)) return "tone-1";
+      if (/[áéíóúǘÁÉÍÓÚǗ]/.test(first)) return "tone-2";
+      if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(first)) return "tone-3";
+      if (/[àèìòùǜÀÈÌÒÙǛ]/.test(first)) return "tone-4";
+      return "tone-5";
     }
 
-    async function generateSentence() {
-      elGenerateBtn.disabled = true;
-      elGenerateBtn.textContent = "Loading...";
-      elBadge.textContent = "Fetching...";
-      elOrigin.textContent = "";
-      elHanzi.innerHTML = '<span class="muted">Fetching random sentence...</span>';
-      elPinyin.textContent = "";
-      elEnglish.textContent = "";
+    function parseDeck(text) {
+      const cleaned = text.replace(/\r\n/g, "\n").trim();
+      if (!cleaned) return [];
 
-      // Shuffle order so if one source fails we immediately try another
-      const shuffled = [...SOURCES].sort(() => Math.random() - 0.5);
-      let picked = null;
-      let result = null;
+      // Split by numbered headers like "1-" or "10-"
+      const headerRegex = /(?:^|\n)\s*(\d+)\s*[-–—:.)]?\s*(?=\n|$)/g;
+      const matches = [...cleaned.matchAll(headerRegex)];
+      const blocks = [];
 
-      for (const src of shuffled) {
-        try {
-          const data = await src.fetch();
-          if (data.chinese) {
-            picked = src;
-            result = data;
-            break;
+      if (matches.length > 0) {
+        for (let i = 0; i < matches.length; i++) {
+          const num = matches[i][1];
+          const start = matches[i].index + matches[i][0].length;
+          const end = i + 1 < matches.length ? matches[i + 1].index : cleaned.length;
+          const lines = cleaned.slice(start, end).split("\n").map(l => l.trim()).filter(Boolean);
+          if (lines.length >= 3) {
+            blocks.push({ num, lines });
           }
-        } catch {
-          // Try next source
         }
+      } else {
+        const groups = cleaned.split(/\n\s*\n+/).map(g => g.split("\n").map(l => l.trim()).filter(Boolean));
+        groups.forEach((lines, idx) => {
+          if (lines.length >= 3) blocks.push({ num: String(idx + 1), lines });
+        });
       }
 
-      if (!result) {
-        elBadge.textContent = "Offline / Error";
-        elHanzi.innerHTML = '<span class="muted">Could not reach online sources. Check your connection and try again.</span>';
-        elGenerateBtn.disabled = false;
-        elGenerateBtn.textContent = "Generate Sentence";
+      const parsed = [];
+      for (const b of blocks) {
+        const zhLine = b.lines.find(l => /[｜|]/.test(l) && /[\u4e00-\u9fff]/.test(l)) || b.lines[0];
+        const remaining = b.lines.filter(l => l !== zhLine);
+        const pyLine = remaining.find(l => /[｜|]/.test(l)) || remaining[0] || "";
+        const afterPy = remaining.filter(l => l !== pyLine);
+        const litLine = afterPy.find(l => /[｜|]/.test(l)) || afterPy[0] || "";
+        const natural = afterPy.find(l => l !== litLine) || litLine;
+
+        const zh = splitPipe(zhLine);
+        const py = splitPipe(pyLine);
+        const lit = splitPipe(litLine);
+
+        if (zh.length < 2) continue;
+
+        const count = Math.max(zh.length, py.length, lit.length);
+        const chunks = Array.from({ length: count }, (_, i) => ({
+          zh: zh[i] || "",
+          py: py[i] || "",
+          lit: lit[i] || "",
+          toneClass: detectToneClass(py[i] || ""),
+          color: PALETTE[i % PALETTE.length]
+        }));
+
+        parsed.push({ num: b.num, chunks, literal: lit.join(" "), natural });
+      }
+      return parsed;
+    }
+
+    function render() {
+      const total = deck.length;
+      elCounter.textContent = total ? `${currentIdx + 1} / ${total}` : "0 / 0";
+      elPrev.disabled = currentIdx <= 0;
+      elNext.disabled = currentIdx >= total - 1;
+
+      if (!total) {
+        elLabel.textContent = "No valid sentences recognized";
+        elChunks.innerHTML = "";
+        elTrBox.style.display = "none";
         return;
       }
 
-      currentChinese = result.chinese;
-      elBadge.textContent = picked.name;
-      elOrigin.textContent = result.origin || "";
-      elHanzi.textContent = result.chinese;
-      elPinyin.textContent = getPinyin(result.chinese);
-      elEnglish.innerHTML = '<span class="muted">Translating...</span>';
+      const item = deck[currentIdx];
+      elLabel.textContent = `Sentence ${item.num} — tap any block to match`;
+      elChunks.innerHTML = "";
 
-      const eng = await translateToEnglish(result.chinese);
-      elEnglish.textContent = eng || "Translation unavailable right now.";
+      item.chunks.forEach((c, i) => {
+        const div = document.createElement("div");
+        div.className = "chunk" + (activeChunk === i ? " active" : "");
+        div.style.borderBottom = `3px solid ${c.color}`;
+        div.innerHTML = `
+          <span class="chunk-id">#${i + 1}</span>
+          <span class="chunk-zh" style="color:${c.color}">${c.zh}</span>
+          <span class="chunk-py ${c.toneClass}">${c.py}</span>
+          <span class="chunk-en">${c.lit}</span>
+        `;
+        div.addEventListener("click", () => {
+          activeChunk = activeChunk === i ? -1 : i;
+          render();
+        });
+        elChunks.appendChild(div);
+      });
 
-      elGenerateBtn.disabled = false;
-      elGenerateBtn.textContent = "Generate Sentence";
+      elTrBox.style.display = "grid";
+      elLit.innerHTML = item.chunks.map((c, i) => {
+        const cls = activeChunk === i ? "tr-part active" : "tr-part";
+        return `<span class="${cls}" data-i="${i}" style="color:${c.color}">${c.lit}</span>`;
+      }).join(" ");
+
+      elLit.querySelectorAll(".tr-part").forEach(el => {
+        el.addEventListener("click", () => {
+          const idx = Number(el.dataset.i);
+          activeChunk = activeChunk === idx ? -1 : idx;
+          render();
+        });
+      });
+
+      elNat.textContent = item.natural;
     }
 
-    async function copyChinese() {
-      if (!currentChinese) return;
-      try {
-        await navigator.clipboard.writeText(currentChinese);
-      } catch {
-        const ta = document.createElement("textarea");
-        ta.value = currentChinese;
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand("copy");
-        document.body.removeChild(ta);
+    function loadFromInput(save = true) {
+      const parsed = parseDeck(elRaw.value);
+      if (!parsed.length) {
+        elStatus.className = "status-err";
+        elStatus.textContent = "Could not recognize format. Use 'Copy LLM Format Prompt' above.";
+        deck = [];
+        currentIdx = 0;
+        activeChunk = -1;
+        render();
+        return;
       }
-      elCopyBtn.textContent = "Copied!";
-      elCopyBtn.classList.add("btn-copied");
-      setTimeout(() => {
-        elCopyBtn.textContent = "Copy Chinese";
-        elCopyBtn.classList.remove("btn-copied");
-      }, 1200);
+      deck = parsed;
+      currentIdx = 0;
+      activeChunk = -1;
+      elStatus.className = "status-ok";
+      elStatus.textContent = `Loaded ${deck.length} sentence(s).`;
+      if (save) localStorage.setItem(STORAGE_KEY, elRaw.value);
+      render();
     }
 
-    elGenerateBtn.addEventListener("click", generateSentence);
-    elCopyBtn.addEventListener("click", copyChinese);
+    document.getElementById("parseBtn").addEventListener("click", () => loadFromInput(true));
+    elPrev.addEventListener("click", () => { if (currentIdx > 0) { currentIdx--; activeChunk = -1; render(); } });
+    elNext.addEventListener("click", () => { if (currentIdx < deck.length - 1) { currentIdx++; activeChunk = -1; render(); } });
 
-    // Load first sentence on open
-    generateSentence();
+    document.getElementById("copyPromptBtn").addEventListener("click", async (e) => {
+      try { await navigator.clipboard.writeText(LLM_FORMAT_PROMPT); } catch {}
+      const btn = e.currentTarget;
+      const old = btn.textContent;
+      btn.textContent = "Prompt Copied!";
+      btn.classList.add("btn-ok");
+      setTimeout(() => { btn.textContent = old; btn.classList.remove("btn-ok"); }, 1400);
+    });
+
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      elRaw.value = "";
+      deck = [];
+      currentIdx = 0;
+      activeChunk = -1;
+      elStatus.className = "status-ok";
+      elStatus.textContent = "Saved data cleared.";
+      render();
+    });
+
+    elRaw.value = localStorage.getItem(STORAGE_KEY) || SAMPLE_INPUT;
+    loadFromInput(false);
   </script>
 </body>
 </html>
