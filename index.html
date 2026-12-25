@@ -333,34 +333,45 @@ Sentences:
       return 5;
     }
 
-    // Splits a Pinyin chunk into syllables without lookbehind regexes
-    function splitPinyinSyllables(pyChunk) {
-      const cleaned = (pyChunk || "")
-        .normalize("NFC")
-        .replace(/["'“”‘’.,!?;:，。！？；：]/g, " ")
-        .trim();
-      if (!cleaned) return [];
+    // Splits a Pinyin token into syllable segments with their own tone numbers
+    function tokenizePinyinToken(token) {
+      const norm = (token || "").normalize("NFC");
+      const re = /([bcdfghjklmnpqrstwxyzüv]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?)/gi;
+      const segments = [];
+      let lastIndex = 0;
+      let match;
 
-      const syllables = [];
-      for (const part of cleaned.split(/\s+/)) {
-        if (!part) continue;
-        const matches = part.match(/[^aeiouüvAEIOUÜV]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüvAEIOUÜV]+(?:n|ng|r)?/gi);
-        if (matches && matches.length > 0) {
-          syllables.push(...matches);
-        } else {
-          syllables.push(part);
+      while ((match = re.exec(norm)) !== null) {
+        if (match.index > lastIndex) {
+          segments.push({ text: norm.slice(lastIndex, match.index), tone: null });
         }
+        const syl = match[0];
+        segments.push({ text: syl, tone: syllableTone(syl) });
+        lastIndex = re.lastIndex;
       }
-      return syllables;
+
+      if (lastIndex < norm.length) {
+        segments.push({ text: norm.slice(lastIndex), tone: null });
+      }
+
+      return segments.length ? segments : [{ text: norm, tone: syllableTone(norm) }];
     }
 
     function getChunkTones(zhChunk, pyChunk) {
       const hanziChars = Array.from(zhChunk || "").filter(ch => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch));
-      const syllables = splitPinyinSyllables(pyChunk);
+      const tokens = (pyChunk || "").normalize("NFC").trim().split(/\s+/).filter(Boolean);
+      const tones = [];
+
+      for (const tok of tokens) {
+        const segs = tokenizePinyinToken(tok).filter(s => s.tone !== null);
+        for (const s of segs) {
+          tones.push(s.tone);
+        }
+      }
 
       return hanziChars.map((_, i) => {
-        if (syllables[i]) return syllableTone(syllables[i]);
-        if (syllables.length === 1) return syllableTone(syllables[0]);
+        if (tones[i] !== undefined) return tones[i];
+        if (tones.length === 1) return tones[0];
         return 5;
       });
     }
@@ -384,26 +395,11 @@ Sentences:
       const parts = raw.split(/(\s+)/);
       return parts.map(part => {
         if (!part || /^\s+$/.test(part)) return part;
-        const subSyllables = splitPinyinSyllables(part);
-        if (subSyllables.length <= 1) {
-          return `<span class="t${syllableTone(part)}">${escapeHtml(part)}</span>`;
-        }
-        let cursor = 0;
-        const lower = part.toLowerCase();
-        let out = "";
-        for (const syl of subSyllables) {
-          const idx = lower.indexOf(syl.toLowerCase(), cursor);
-          if (idx === -1) {
-            out += `<span class="t${syllableTone(syl)}">${escapeHtml(syl)}</span>`;
-          } else {
-            if (idx > cursor) out += escapeHtml(part.slice(cursor, idx));
-            const actual = part.slice(idx, idx + syl.length);
-            out += `<span class="t${syllableTone(actual)}">${escapeHtml(actual)}</span>`;
-            cursor = idx + syl.length;
-          }
-        }
-        if (cursor < part.length) out += escapeHtml(part.slice(cursor));
-        return out;
+        const segs = tokenizePinyinToken(part);
+        return segs.map(s => {
+          if (s.tone === null) return escapeHtml(s.text);
+          return `<span class="t${s.tone}">${escapeHtml(s.text)}</span>`;
+        }).join("");
       }).join("");
     }
 
