@@ -17,7 +17,7 @@
       --warn: #d29922;
       --danger: #f85149;
 
-      /* Tone colors (matched to your Recall app) */
+      /* Tone colors */
       --t1: #58a6ff; /* Tone 1 - Blue */
       --t2: #3fb950; /* Tone 2 - Green */
       --t3: #d29922; /* Tone 3 - Amber/Orange */
@@ -166,15 +166,15 @@
 
     .chunk-id { font-size: 0.68rem; font-weight: 700; }
     .chunk-zh { font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; }
-    .chunk-py { font-size: 0.84rem; line-height: 1.2; color: var(--muted); }
-    .chunk-en { font-size: 0.8rem; color: #c9d1d9; text-align: center; line-height: 1.25; }
+    .chunk-py { font-size: 0.84rem; line-height: 1.2; }
     .punct-muted { color: var(--muted); }
+    .chunk-en { font-size: 0.8rem; color: #c9d1d9; text-align: center; line-height: 1.25; }
 
-    .t1 { color: var(--t1); }
-    .t2 { color: var(--t2); }
-    .t3 { color: var(--t3); }
-    .t4 { color: var(--t4); }
-    .t5 { color: var(--t5); }
+    .t1 { color: var(--t1) !important; }
+    .t2 { color: var(--t2) !important; }
+    .t3 { color: var(--t3) !important; }
+    .t4 { color: var(--t4) !important; }
+    .t5 { color: var(--t5) !important; }
 
     .translations {
       margin-top: 16px;
@@ -340,71 +340,64 @@ Sentences:
       return /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch);
     }
 
-    function isPunctOnly(str) {
-      return /^["'“”‘’.,!?;:，。！？；：、…—\-]+$/.test((str || "").trim());
-    }
-
-    // Extract Pinyin syllable tokens (without punctuation)
-    function extractSyllableTokens(pyChunk) {
+    // Extract Pinyin syllables including ü/v and joined syllables (e.g. "róngyì" -> ["róng", "yì"])
+    function splitSyllables(pyChunk) {
       const norm = (pyChunk || "").normalize("NFC");
-      const re = /([bcdfghjklmnpqrstwxyzüv]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?)/gi;
-      const out = [];
+      const re = /([zcs]h|[bdfghjklmnpqrstwxyzüv])?[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?/gi;
+      const list = [];
       let m;
       while ((m = re.exec(norm)) !== null) {
-        out.push({ text: m[0], tone: syllableTone(m[0]) });
+        const text = m[0];
+        if (!text) continue;
+        list.push({ text, tone: syllableTone(text) });
       }
-      return out;
+      return list;
     }
 
-    // Pair Chinese characters and Pinyin syllables 1-to-1 so tones never drift
-    function alignChunk(zhChunk, pyChunk) {
+    // Single source of truth: pair Hanzi chars and Pinyin syllables 1-to-1
+    function buildTonePair(zhChunk, pyChunk) {
       const chars = Array.from(zhChunk || "");
-      const syls = extractSyllableTokens(pyChunk);
+      const syls = splitSyllables(pyChunk);
       let sIdx = 0;
 
-      const charItems = chars.map(ch => {
+      const paired = chars.map(ch => {
         if (!isHanzi(ch)) {
-          return { text: ch, isHanzi: false, tone: 5 };
+          return { ch, isHanzi: false, syl: null, tone: 5 };
         }
         const syl = syls[sIdx] || null;
         sIdx++;
-        // Neutral particles like 了/的/着 stay tone 5 when pinyin has no mark
         const tone = (syl && syl.tone !== 5)
           ? syl.tone
           : (NEUTRAL_PARTICLES.has(ch) ? 5 : (syl ? syl.tone : 5));
-        return { text: ch, isHanzi: true, tone };
+        return { ch, isHanzi: true, syl: syl ? syl.text : "", tone };
       });
 
-      // Build Pinyin HTML using the exact same syllable tones (no unstyled white gaps)
-      const rawPy = (pyChunk || "").normalize("NFC");
-      const re = /([bcdfghjklmnpqrstwxyzüv]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?)/gi;
-      let pyHtml = "";
-      let last = 0;
-      let pySylIdx = 0;
-      let match;
-
-      while ((match = re.exec(rawPy)) !== null) {
-        if (match.index > last) {
-          const gap = rawPy.slice(last, match.index);
-          pyHtml += `<span class="punct-muted">${escapeHtml(gap)}</span>`;
-        }
-        const sylText = match[0];
-        const alignedChar = charItems.filter(c => c.isHanzi)[pySylIdx];
-        const tone = alignedChar ? alignedChar.tone : syllableTone(sylText);
-        pyHtml += `<span class="t${tone}">${escapeHtml(sylText)}</span>`;
-        pySylIdx++;
-        last = re.lastIndex;
-      }
-      if (last < rawPy.length) {
-        pyHtml += `<span class="punct-muted">${escapeHtml(rawPy.slice(last))}</span>`;
-      }
-
-      const zhHtml = charItems.map(c => {
-        if (!c.isHanzi) return `<span class="punct-muted">${escapeHtml(c.text)}</span>`;
-        return `<span class="t${c.tone}">${escapeHtml(c.text)}</span>`;
+      const zhHtml = paired.map(p => {
+        if (!p.isHanzi) return `<span class="punct-muted">${escapeHtml(p.ch)}</span>`;
+        return `<span class="t${p.tone}">${escapeHtml(p.ch)}</span>`;
       }).join("");
 
-      return { zhHtml, pyHtml: pyHtml || `<span class="punct-muted">${escapeHtml(rawPy)}</span>` };
+      // Render Pinyin from matched syllables + leading/trailing punctuation so no white spots appear
+      const rawPy = (pyChunk || "").normalize("NFC");
+      const leadMatch = rawPy.match(/^[\s"'“”‘’.,!?;:，。！？；：]+/);
+      const trailMatch = rawPy.match(/[\s"'“”‘’.,!?;:，。！？；：]+$/);
+      const lead = leadMatch ? `<span class="punct-muted">${escapeHtml(leadMatch[0])}</span>` : "";
+      const trail = trailMatch ? `<span class="punct-muted">${escapeHtml(trailMatch[0])}</span>` : "";
+
+      const hanziPairs = paired.filter(p => p.isHanzi);
+      const pyParts = [];
+
+      if (syls.length > 0) {
+        for (let i = 0; i < syls.length; i++) {
+          const tone = hanziPairs[i] ? hanziPairs[i].tone : syls[i].tone;
+          pyParts.push(`<span class="t${tone}">${escapeHtml(syls[i].text)}</span>`);
+        }
+        // Add space between syllables if the original had spaces, otherwise keep compact
+        const sep = /\s/.test(rawPy) ? " " : "";
+        return { zhHtml, pyHtml: lead + pyParts.join(sep) + trail };
+      }
+
+      return { zhHtml, pyHtml: `<span class="t5">${escapeHtml(rawPy)}</span>` };
     }
 
     function escapeHtml(str) {
@@ -488,7 +481,7 @@ Sentences:
       elChunks.innerHTML = "";
 
       item.chunks.forEach((c, i) => {
-        const { zhHtml, pyHtml } = alignChunk(c.zh, c.py);
+        const { zhHtml, pyHtml } = buildTonePair(c.zh, c.py);
         const div = document.createElement("div");
         div.className = "chunk" + (activeChunk === i ? " active" : "");
         div.style.borderBottom = `3px solid ${c.matchColor}`;
