@@ -18,11 +18,11 @@
       --danger: #f85149;
 
       /* Tone colors */
-      --t1: #58a6ff;
-      --t2: #3fb950;
-      --t3: #d29922;
-      --t4: #f85149;
-      --t5: #8b949e;
+      --t1: #58a6ff; /* Blue */
+      --t2: #3fb950; /* Green */
+      --t3: #d29922; /* Orange/Amber */
+      --t4: #f85149; /* Red */
+      --t5: #8b949e; /* Neutral/Grey */
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -93,18 +93,19 @@
     button.btn-ok { background: rgba(63, 185, 80, 0.18); color: var(--success); border-color: var(--success); }
     button.btn-warn { background: rgba(210, 153, 34, 0.18); color: var(--warn); border-color: var(--warn); }
 
-    details summary {
-      cursor: pointer;
-      color: var(--muted);
-      font-size: 0.88rem;
-      font-weight: 600;
-      list-style: none;
+    .editor-card { display: none; }
+    .editor-card.open { display: block; }
+
+    .editor-title {
+      font-size: 0.92rem;
+      font-weight: 700;
+      color: var(--text);
+      margin-bottom: 8px;
     }
 
     textarea {
       width: 100%;
-      min-height: 150px;
-      margin-top: 10px;
+      min-height: 190px;
       background: var(--bg);
       color: var(--text);
       border: 1px solid var(--border);
@@ -151,7 +152,7 @@
       border: 1px solid var(--border);
       border-radius: 10px;
       padding: 9px 11px;
-      min-width: 74px;
+      min-width: 78px;
       display: flex;
       flex-direction: column;
       align-items: center;
@@ -168,16 +169,16 @@
       box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.25);
     }
 
-    .chunk-id { font-size: 0.65rem; color: var(--muted); }
-    .chunk-zh { font-size: 1.35rem; font-weight: 700; line-height: 1.2; }
+    .chunk-id { font-size: 0.68rem; font-weight: 700; }
+    .chunk-zh { font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; }
     .chunk-py { font-size: 0.84rem; line-height: 1.2; }
     .chunk-en { font-size: 0.8rem; color: #c9d1d9; text-align: center; line-height: 1.25; }
 
-    .tone-1 { color: var(--t1); }
-    .tone-2 { color: var(--t2); }
-    .tone-3 { color: var(--t3); }
-    .tone-4 { color: var(--t4); }
-    .tone-5 { color: var(--t5); }
+    .t1 { color: var(--t1); }
+    .t2 { color: var(--t2); }
+    .t3 { color: var(--t3); }
+    .t4 { color: var(--t4); }
+    .t5 { color: var(--t5); }
 
     .translations {
       margin-top: 16px;
@@ -226,20 +227,22 @@
         <button class="btn" id="nextBtn">Next →</button>
       </div>
       <div class="btn-group">
+        <button class="btn" id="toggleEditorBtn">Paste / Edit</button>
         <button class="btn btn-warn" id="copyPromptBtn">Copy LLM Format Prompt</button>
         <button class="btn" id="clearBtn">Clear Saved</button>
       </div>
     </div>
 
-    <div class="card">
-      <details id="inputDetails" open>
-        <summary>Paste / Edit Sentences (auto-saved)</summary>
-        <textarea id="rawInput" placeholder="Paste numbered sentences separated by ｜ ..."></textarea>
-        <div class="status-row">
-          <span id="statusMsg" class="status-ok">Ready</span>
+    <div class="card editor-card" id="editorCard">
+      <div class="editor-title">Paste Sentences (auto-saved)</div>
+      <textarea id="rawInput" placeholder="Paste numbered sentences separated by ｜ ..."></textarea>
+      <div class="status-row">
+        <span id="statusMsg" class="status-ok">Ready</span>
+        <div class="btn-group">
+          <button class="btn" id="cancelEditorBtn">Cancel</button>
           <button class="btn btn-primary" id="parseBtn">Load Sentences</button>
         </div>
-      </details>
+      </div>
     </div>
 
     <div class="card" id="viewerCard">
@@ -298,12 +301,14 @@ Rules:
 Sentences:
 [PASTE SENTENCES HERE]`;
 
-    const PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#f85149", "#bc8cff", "#39d353", "#ffa657", "#ff7b72", "#79c0ff"];
+    // Unique card/group match colors (distinct from tone colors)
+    const MATCH_PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#39d353", "#ffa657", "#79c0ff", "#ff7b72", "#e3b341"];
 
     let deck = [];
     let currentIdx = 0;
     let activeChunk = -1;
 
+    const elEditor = document.getElementById("editorCard");
     const elRaw = document.getElementById("rawInput");
     const elStatus = document.getElementById("statusMsg");
     const elCounter = document.getElementById("counter");
@@ -319,20 +324,57 @@ Sentences:
       return line.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
     }
 
-    function detectToneClass(pinyinChunk) {
-      const first = (pinyinChunk || "").trim().split(/\s+/)[0] || "";
-      if (/[āēīōūǖĀĒĪŌŪǕ]/.test(first)) return "tone-1";
-      if (/[áéíóúǘÁÉÍÓÚǗ]/.test(first)) return "tone-2";
-      if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(first)) return "tone-3";
-      if (/[àèìòùǜÀÈÌÒÙǛ]/.test(first)) return "tone-4";
-      return "tone-5";
+    function syllableTone(syl) {
+      if (/[āēīōūǖĀĒĪŌŪǕ]/.test(syl)) return 1;
+      if (/[áéíóúǘÁÉÍÓÚǗ]/.test(syl)) return 2;
+      if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(syl)) return 3;
+      if (/[àèìòùǜÀÈÌÒÙǛ]/.test(syl)) return 4;
+      return 5;
+    }
+
+    function extractSyllables(pinyinChunk) {
+      const cleaned = (pinyinChunk || "").replace(/["'“”‘’.,!?;:，。！？；：]/g, " ").trim();
+      if (!cleaned) return [];
+      return cleaned.split(/\s+/).filter(Boolean);
+    }
+
+    function colorizeChineseByTones(zhChunk, pyChunk) {
+      const chars = Array.from(zhChunk || "");
+      const syllables = extractSyllables(pyChunk);
+      let sylIdx = 0;
+
+      return chars.map(ch => {
+        if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)) {
+          const syl = syllables[sylIdx] || "";
+          sylIdx++;
+          const tone = syllableTone(syl);
+          return `<span class="t${tone}">${escapeHtml(ch)}</span>`;
+        }
+        return escapeHtml(ch);
+      }).join("");
+    }
+
+    function colorizePinyinByTones(pyChunk) {
+      const tokens = (pyChunk || "").split(/(\s+)/);
+      return tokens.map(tok => {
+        if (!tok.trim()) return tok;
+        const tone = syllableTone(tok);
+        return `<span class="t${tone}">${escapeHtml(tok)}</span>`;
+      }).join("");
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
     function parseDeck(text) {
       const cleaned = text.replace(/\r\n/g, "\n").trim();
       if (!cleaned) return [];
 
-      // Split by numbered headers like "1-" or "10-"
       const headerRegex = /(?:^|\n)\s*(\d+)\s*[-–—:.)]?\s*(?=\n|$)/g;
       const matches = [...cleaned.matchAll(headerRegex)];
       const blocks = [];
@@ -343,9 +385,7 @@ Sentences:
           const start = matches[i].index + matches[i][0].length;
           const end = i + 1 < matches.length ? matches[i + 1].index : cleaned.length;
           const lines = cleaned.slice(start, end).split("\n").map(l => l.trim()).filter(Boolean);
-          if (lines.length >= 3) {
-            blocks.push({ num, lines });
-          }
+          if (lines.length >= 3) blocks.push({ num, lines });
         }
       } else {
         const groups = cleaned.split(/\n\s*\n+/).map(g => g.split("\n").map(l => l.trim()).filter(Boolean));
@@ -374,13 +414,16 @@ Sentences:
           zh: zh[i] || "",
           py: py[i] || "",
           lit: lit[i] || "",
-          toneClass: detectToneClass(py[i] || ""),
-          color: PALETTE[i % PALETTE.length]
+          matchColor: MATCH_PALETTE[i % MATCH_PALETTE.length]
         }));
 
-        parsed.push({ num: b.num, chunks, literal: lit.join(" "), natural });
+        parsed.push({ num: b.num, chunks, natural });
       }
       return parsed;
+    }
+
+    function setEditorOpen(open) {
+      elEditor.classList.toggle("open", open);
     }
 
     function render() {
@@ -403,12 +446,12 @@ Sentences:
       item.chunks.forEach((c, i) => {
         const div = document.createElement("div");
         div.className = "chunk" + (activeChunk === i ? " active" : "");
-        div.style.borderBottom = `3px solid ${c.color}`;
+        div.style.borderBottom = `3px solid ${c.matchColor}`;
         div.innerHTML = `
-          <span class="chunk-id">#${i + 1}</span>
-          <span class="chunk-zh" style="color:${c.color}">${c.zh}</span>
-          <span class="chunk-py ${c.toneClass}">${c.py}</span>
-          <span class="chunk-en">${c.lit}</span>
+          <span class="chunk-id" style="color:${c.matchColor}">#${i + 1}</span>
+          <span class="chunk-zh">${colorizeChineseByTones(c.zh, c.py)}</span>
+          <span class="chunk-py">${colorizePinyinByTones(c.py)}</span>
+          <span class="chunk-en">${escapeHtml(c.lit)}</span>
         `;
         div.addEventListener("click", () => {
           activeChunk = activeChunk === i ? -1 : i;
@@ -420,7 +463,7 @@ Sentences:
       elTrBox.style.display = "grid";
       elLit.innerHTML = item.chunks.map((c, i) => {
         const cls = activeChunk === i ? "tr-part active" : "tr-part";
-        return `<span class="${cls}" data-i="${i}" style="color:${c.color}">${c.lit}</span>`;
+        return `<span class="${cls}" data-i="${i}" style="color:${c.matchColor}">${escapeHtml(c.lit)}</span>`;
       }).join(" ");
 
       elLit.querySelectorAll(".tr-part").forEach(el => {
@@ -434,11 +477,12 @@ Sentences:
       elNat.textContent = item.natural;
     }
 
-    function loadFromInput(save = true) {
+    function loadFromInput(save = true, closeOnSuccess = false) {
       const parsed = parseDeck(elRaw.value);
       if (!parsed.length) {
         elStatus.className = "status-err";
         elStatus.textContent = "Could not recognize format. Use 'Copy LLM Format Prompt' above.";
+        setEditorOpen(true);
         deck = [];
         currentIdx = 0;
         activeChunk = -1;
@@ -451,10 +495,15 @@ Sentences:
       elStatus.className = "status-ok";
       elStatus.textContent = `Loaded ${deck.length} sentence(s).`;
       if (save) localStorage.setItem(STORAGE_KEY, elRaw.value);
+      if (closeOnSuccess) setEditorOpen(false);
       render();
     }
 
-    document.getElementById("parseBtn").addEventListener("click", () => loadFromInput(true));
+    document.getElementById("toggleEditorBtn").addEventListener("click", () => {
+      setEditorOpen(!elEditor.classList.contains("open"));
+    });
+    document.getElementById("cancelEditorBtn").addEventListener("click", () => setEditorOpen(false));
+    document.getElementById("parseBtn").addEventListener("click", () => loadFromInput(true, true));
     elPrev.addEventListener("click", () => { if (currentIdx > 0) { currentIdx--; activeChunk = -1; render(); } });
     elNext.addEventListener("click", () => { if (currentIdx < deck.length - 1) { currentIdx++; activeChunk = -1; render(); } });
 
@@ -475,11 +524,13 @@ Sentences:
       activeChunk = -1;
       elStatus.className = "status-ok";
       elStatus.textContent = "Saved data cleared.";
+      setEditorOpen(true);
       render();
     });
 
-    elRaw.value = localStorage.getItem(STORAGE_KEY) || SAMPLE_INPUT;
-    loadFromInput(false);
+    const saved = localStorage.getItem(STORAGE_KEY);
+    elRaw.value = saved || SAMPLE_INPUT;
+    loadFromInput(false, Boolean(saved));
   </script>
 </body>
 </html>
