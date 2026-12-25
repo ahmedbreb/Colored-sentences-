@@ -271,13 +271,13 @@ This mountain range is a natural "barrier" that blocks the cold currents from th
 
 2-
 
-语言｜不应该｜成为｜交流的｜"屏障"。
+"筹备"｜一场｜婚礼｜可不是｜一件｜容易的事。
 
-Yǔyán | bù yīnggāi | chéngwéi | jiāoliú de | "píngzhàng".
+"Chóubèi" | yì chǎng | hūnlǐ | kě bú shì | yí jiàn | róngyì de shì.
 
-Language | should not | become | communication's | "barrier."
+"Preparing" | a | wedding | is really not | a | easy matter.
 
-Language should not become a "barrier" to communication.`;
+"Preparing" a wedding is really not an easy matter.`;
 
     const LLM_FORMAT_PROMPT = `Format my Chinese sentences using this EXACT layout (4 lines per numbered item, separated by blank lines, using | as the chunk delimiter):
 
@@ -307,6 +307,9 @@ Sentences:
     ];
 
     const NEUTRAL_PARTICLES = new Set(["了", "的", "着", "过", "吗", "呢", "吧", "啊", "嘛", "呀", "啦", "喽"]);
+
+    // Includes BOTH accented and plain vowels (a,e,i,o,u,ü,v)
+    const PINYIN_SYL_RE = /(?:zh|ch|sh|[bpmfdtnlgkhjqxzcsryw])?[aeiouüvāēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜ]+(?:ng|n|r)?/gi;
 
     let deck = [];
     let currentIdx = 0;
@@ -340,16 +343,13 @@ Sentences:
       return /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch);
     }
 
-    // Extract Pinyin syllables including ü/v and joined syllables (e.g. "róngyì" -> ["róng", "yì"])
     function splitSyllables(pyChunk) {
       const norm = (pyChunk || "").normalize("NFC");
-      const re = /([zcs]h|[bdfghjklmnpqrstwxyzüv])?[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?/gi;
       const list = [];
+      PINYIN_SYL_RE.lastIndex = 0;
       let m;
-      while ((m = re.exec(norm)) !== null) {
-        const text = m[0];
-        if (!text) continue;
-        list.push({ text, tone: syllableTone(text) });
+      while ((m = PINYIN_SYL_RE.exec(norm)) !== null) {
+        if (m[0]) list.push({ text: m[0], tone: syllableTone(m[0]), start: m.index, end: m.index + m[0].length });
       }
       return list;
     }
@@ -357,19 +357,20 @@ Sentences:
     // Single source of truth: pair Hanzi chars and Pinyin syllables 1-to-1
     function buildTonePair(zhChunk, pyChunk) {
       const chars = Array.from(zhChunk || "");
-      const syls = splitSyllables(pyChunk);
+      const rawPy = (pyChunk || "").normalize("NFC");
+      const syls = splitSyllables(rawPy);
       let sIdx = 0;
 
       const paired = chars.map(ch => {
         if (!isHanzi(ch)) {
-          return { ch, isHanzi: false, syl: null, tone: 5 };
+          return { ch, isHanzi: false, tone: 5 };
         }
         const syl = syls[sIdx] || null;
         sIdx++;
         const tone = (syl && syl.tone !== 5)
           ? syl.tone
           : (NEUTRAL_PARTICLES.has(ch) ? 5 : (syl ? syl.tone : 5));
-        return { ch, isHanzi: true, syl: syl ? syl.text : "", tone };
+        return { ch, isHanzi: true, tone };
       });
 
       const zhHtml = paired.map(p => {
@@ -377,27 +378,24 @@ Sentences:
         return `<span class="t${p.tone}">${escapeHtml(p.ch)}</span>`;
       }).join("");
 
-      // Render Pinyin from matched syllables + leading/trailing punctuation so no white spots appear
-      const rawPy = (pyChunk || "").normalize("NFC");
-      const leadMatch = rawPy.match(/^[\s"'“”‘’.,!?;:，。！？；：]+/);
-      const trailMatch = rawPy.match(/[\s"'“”‘’.,!?;:，。！？；：]+$/);
-      const lead = leadMatch ? `<span class="punct-muted">${escapeHtml(leadMatch[0])}</span>` : "";
-      const trail = trailMatch ? `<span class="punct-muted">${escapeHtml(trailMatch[0])}</span>` : "";
-
       const hanziPairs = paired.filter(p => p.isHanzi);
-      const pyParts = [];
+      let pyHtml = "";
+      let cursor = 0;
 
-      if (syls.length > 0) {
-        for (let i = 0; i < syls.length; i++) {
-          const tone = hanziPairs[i] ? hanziPairs[i].tone : syls[i].tone;
-          pyParts.push(`<span class="t${tone}">${escapeHtml(syls[i].text)}</span>`);
+      for (let i = 0; i < syls.length; i++) {
+        const s = syls[i];
+        if (s.start > cursor) {
+          pyHtml += `<span class="punct-muted">${escapeHtml(rawPy.slice(cursor, s.start))}</span>`;
         }
-        // Add space between syllables if the original had spaces, otherwise keep compact
-        const sep = /\s/.test(rawPy) ? " " : "";
-        return { zhHtml, pyHtml: lead + pyParts.join(sep) + trail };
+        const tone = hanziPairs[i] ? hanziPairs[i].tone : s.tone;
+        pyHtml += `<span class="t${tone}">${escapeHtml(s.text)}</span>`;
+        cursor = s.end;
+      }
+      if (cursor < rawPy.length) {
+        pyHtml += `<span class="punct-muted">${escapeHtml(rawPy.slice(cursor))}</span>`;
       }
 
-      return { zhHtml, pyHtml: `<span class="t5">${escapeHtml(rawPy)}</span>` };
+      return { zhHtml, pyHtml: pyHtml || `<span class="t5">${escapeHtml(rawPy)}</span>` };
     }
 
     function escapeHtml(str) {
