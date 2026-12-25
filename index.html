@@ -18,11 +18,11 @@
       --danger: #f85149;
 
       /* Tone colors */
-      --t1: #58a6ff; /* Blue */
-      --t2: #3fb950; /* Green */
-      --t3: #d29922; /* Orange/Amber */
-      --t4: #f85149; /* Red */
-      --t5: #8b949e; /* Neutral/Grey */
+      --t1: #58a6ff; /* Tone 1 - Blue */
+      --t2: #3fb950; /* Tone 2 - Green */
+      --t3: #d29922; /* Tone 3 - Amber/Orange */
+      --t4: #f85149; /* Tone 4 - Red */
+      --t5: #8b949e; /* Tone 5 / Neutral - Grey */
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -96,12 +96,7 @@
     .editor-card { display: none; }
     .editor-card.open { display: block; }
 
-    .editor-title {
-      font-size: 0.92rem;
-      font-weight: 700;
-      color: var(--text);
-      margin-bottom: 8px;
-    }
+    .editor-title { font-size: 0.92rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
 
     textarea {
       width: 100%;
@@ -301,7 +296,6 @@ Rules:
 Sentences:
 [PASTE SENTENCES HERE]`;
 
-    // Unique card/group match colors (distinct from tone colors)
     const MATCH_PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#39d353", "#ffa657", "#79c0ff", "#ff7b72", "#e3b341"];
 
     let deck = [];
@@ -325,29 +319,50 @@ Sentences:
     }
 
     function syllableTone(syl) {
-      if (/[āēīōūǖĀĒĪŌŪǕ]/.test(syl)) return 1;
-      if (/[áéíóúǘÁÉÍÓÚǗ]/.test(syl)) return 2;
-      if (/[ǎěǐǒǔǚǍĚǏǑǓǙ]/.test(syl)) return 3;
-      if (/[àèìòùǜÀÈÌÒÙǛ]/.test(syl)) return 4;
+      const nfd = (syl || "").normalize("NFD");
+      if (/\u0304/.test(nfd)) return 1; // macron
+      if (/\u0301/.test(nfd)) return 2; // acute
+      if (/\u030c/.test(nfd)) return 3; // caron
+      if (/\u0300/.test(nfd)) return 4; // grave
       return 5;
     }
 
-    function extractSyllables(pinyinChunk) {
-      const cleaned = (pinyinChunk || "").replace(/["'“”‘’.,!?;:，。！？；：]/g, " ").trim();
+    // Split a Pinyin chunk into per-syllable tone numbers (handles spaces AND joined syllables like "píngzhàng")
+    function getSyllableTones(pyChunk, expectedCount) {
+      const cleaned = (pyChunk || "")
+        .normalize("NFC")
+        .replace(/["'“”‘’.,!?;:，。！？；：]/g, " ")
+        .trim();
       if (!cleaned) return [];
-      return cleaned.split(/\s+/).filter(Boolean);
+
+      // First split by whitespace
+      const spaceParts = cleaned.split(/\s+/).filter(Boolean);
+      const tones = [];
+
+      for (const part of spaceParts) {
+        // Split joined syllables at vowel-mark boundaries (e.g. "píngzhàng" -> ["píng", "zhàng"])
+        const subSyllables = part.split(/(?<=[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜ])(?=[bcdfghjklmnpqrstwxyzüv])/i);
+        for (const sub of subSyllables) {
+          tones.push(syllableTone(sub));
+        }
+      }
+
+      if (expectedCount && tones.length > expectedCount) {
+        return tones.slice(0, expectedCount);
+      }
+      return tones;
     }
 
     function colorizeChineseByTones(zhChunk, pyChunk) {
       const chars = Array.from(zhChunk || "");
-      const syllables = extractSyllables(pyChunk);
-      let sylIdx = 0;
+      const hanziCount = chars.filter(ch => /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)).length;
+      const tones = getSyllableTones(pyChunk, hanziCount);
+      let tIdx = 0;
 
       return chars.map(ch => {
         if (/[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch)) {
-          const syl = syllables[sylIdx] || "";
-          sylIdx++;
-          const tone = syllableTone(syl);
+          const tone = tones[tIdx] || 5;
+          tIdx++;
           return `<span class="t${tone}">${escapeHtml(ch)}</span>`;
         }
         return escapeHtml(ch);
@@ -355,11 +370,11 @@ Sentences:
     }
 
     function colorizePinyinByTones(pyChunk) {
-      const tokens = (pyChunk || "").split(/(\s+)/);
+      const tokens = (pyChunk || "").normalize("NFC").split(/(\s+)/);
       return tokens.map(tok => {
         if (!tok.trim()) return tok;
-        const tone = syllableTone(tok);
-        return `<span class="t${tone}">${escapeHtml(tok)}</span>`;
+        const subParts = tok.split(/(?<=[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜ])(?=[bcdfghjklmnpqrstwxyzüv])/i);
+        return subParts.map(sub => `<span class="t${syllableTone(sub)}">${escapeHtml(sub)}</span>`).join("");
       }).join("");
     }
 
