@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>Chinese Sentence Recall</title>
+  <title>Aligned Chinese Sentence Deck</title>
   <style>
     :root {
       --bg: #0d1117;
@@ -14,647 +14,568 @@
       --muted: #8b949e;
       --accent: #58a6ff;
       --success: #3fb950;
+      --warn: #d29922;
       --danger: #f85149;
 
-      /* Tone colors */
-      --tone-1: #58a6ff; /* Blue */
-      --tone-2: #3fb950; /* Green */
-      --tone-3: #d29922; /* Orange/Yellow */
-      --tone-4: #f85149; /* Red */
-      --tone-5: #8b949e; /* Grey (neutral) */
-
-      --hanzi-size: 1.05rem;
-      --pinyin-size: 0.65rem;
-      --word-id-size: 0.55rem;
-      --word-gap: 0.4rem;
-      --clause-gap: 1.05rem;
-      --eng-size: 0.85rem;
-    }
-
-    body[data-size="xs"] {
-      --hanzi-size: 1.05rem; --pinyin-size: 0.65rem; --word-id-size: 0.55rem;
-      --word-gap: 0.4rem; --clause-gap: 1.05rem; --eng-size: 0.85rem;
-    }
-    body[data-size="s"] {
-      --hanzi-size: 1.35rem; --pinyin-size: 0.78rem; --word-id-size: 0.6rem;
-      --word-gap: 0.5rem; --clause-gap: 1.25rem; --eng-size: 0.92rem;
-    }
-    body[data-size="m"] {
-      --hanzi-size: 1.75rem; --pinyin-size: 0.9rem; --word-id-size: 0.65rem;
-      --word-gap: 0.6rem; --clause-gap: 1.45rem; --eng-size: 1rem;
-    }
-    body[data-size="l"] {
-      --hanzi-size: 2.2rem; --pinyin-size: 1.05rem; --word-id-size: 0.7rem;
-      --word-gap: 0.75rem; --clause-gap: 1.7rem; --eng-size: 1.08rem;
+      /* Tone colors (matched to your Recall app) */
+      --t1: #58a6ff; /* Tone 1 - Blue */
+      --t2: #3fb950; /* Tone 2 - Green */
+      --t3: #d29922; /* Tone 3 - Amber/Orange */
+      --t4: #f85149; /* Tone 4 - Red */
+      --t5: #8b949e; /* Tone 5 / Neutral - Grey */
     }
 
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 
     body {
-      margin: 0; padding: 0;
-      background: radial-gradient(circle at top, #161d29 0%, var(--bg) 62%);
+      margin: 0;
+      background: radial-gradient(circle at top, #161d29 0%, var(--bg) 65%);
       color: var(--text);
       font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC", "Microsoft YaHei", sans-serif;
       min-height: 100dvh;
-      display: flex; flex-direction: column;
-      user-select: none;
+      padding: 16px;
+      display: flex;
+      justify-content: center;
     }
 
-    header {
-      display: flex; align-items: center; justify-content: space-between;
-      gap: 8px; padding: 10px 14px;
-      background: rgba(22, 27, 34, 0.92);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      flex-wrap: wrap; flex-shrink: 0;
-    }
-
-    .header-left { display: flex; align-items: center; gap: 8px; }
-    .counter { font-size: 0.85rem; color: var(--muted); font-weight: 600; }
-    .controls { display: flex; align-items: center; gap: 6px; }
-
-    .size-group {
-      display: inline-flex; background: var(--surface-2);
-      border: 1px solid var(--border); border-radius: 6px; overflow: hidden;
-    }
-    .size-btn {
-      background: transparent; border: none; color: var(--muted);
-      padding: 5px 8px; font-size: 0.75rem; font-weight: 600; cursor: pointer;
-    }
-    .size-btn.active { background: var(--accent); color: #0d1117; }
-
-    button.btn {
-      background: var(--surface-2); color: var(--text);
-      border: 1px solid var(--border); border-radius: 6px;
-      padding: 6px 11px; font-size: 0.82rem; font-weight: 600;
-      cursor: pointer; touch-action: manipulation;
-    }
-    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
-    button.btn.toggle-active {
-      background: rgba(63, 185, 80, 0.18);
-      border-color: var(--success); color: var(--success);
-    }
-    button.btn-primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
-    button.btn-success { background: var(--success); color: #0d1117; border-color: var(--success); }
-    button.btn-danger { color: var(--danger); border-color: rgba(248, 81, 73, 0.4); }
-
-    main {
-      flex: 1; display: flex; flex-direction: column;
-      align-items: center; justify-content: center;
-      padding: 20px 14px 36px; cursor: default;
+    .app {
+      width: 100%;
+      max-width: 860px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
     }
 
     .card {
-      width: 100%; max-width: 760px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 14px;
-      padding: 22px 18px; box-shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 16px;
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.4);
     }
 
-    .card-top {
-      display: flex; justify-content: space-between; align-items: center;
-      gap: 8px; margin-bottom: 18px; flex-wrap: wrap;
-    }
-    .card-top-actions { display: flex; align-items: center; gap: 6px; }
-
-    .badge {
-      font-size: 0.72rem; text-transform: uppercase; letter-spacing: 0.06em;
-      padding: 3px 8px; border-radius: 99px; background: var(--surface-2);
-      color: var(--muted); font-weight: 700;
-    }
-    .badge.preview { color: var(--accent); }
-    .badge.recall { color: var(--tone-3); }
-    .badge.mistake { color: var(--danger); }
-    .badge.complete { color: var(--success); }
-
-    .sentence-flow {
-      display: flex; flex-wrap: wrap; align-items: flex-end;
-      justify-content: center; row-gap: 14px;
-      column-gap: var(--word-gap); margin-bottom: 18px;
-      line-height: 1.25; min-height: 2.8rem; text-align: center;
+    .top-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .word-group {
-      display: inline-flex; flex-direction: column; align-items: center;
-      cursor: pointer; transition: background 0.12s ease;
-      border-radius: 4px; padding: 2px 1px;
-    }
-    .word-group.highlighted, .eng-part.highlighted {
-      background: rgba(88, 166, 255, 0.22);
+    .nav-group, .btn-group {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
     }
 
-    .word-chars { display: inline-flex; align-items: flex-end; gap: 0; }
-
-    .char-box {
-      display: inline-flex; flex-direction: column;
-      align-items: center; padding: 0;
-    }
-    .char-box.mistake-char .hanzi {
-      color: var(--danger) !important;
-      text-decoration: underline; text-decoration-thickness: 2px;
+    .counter {
+      color: var(--muted);
+      font-size: 0.9rem;
+      font-weight: 700;
+      min-width: 64px;
+      text-align: center;
     }
 
-    /* Pinyin inherits chunk tone color; individual pinyin spans share chunk class */
-    .pinyin {
-      font-size: var(--pinyin-size); line-height: 1.1;
-      margin-bottom: 2px; white-space: nowrap;
-      display: inline-block;
-    }
-    .pinyin .py-syl { display: inline; }
-
-    .hanzi {
-      font-size: var(--hanzi-size); font-weight: 600;
-      line-height: 1.15; display: inline-block;
-    }
-
-    .inline-latin {
-      font-size: var(--hanzi-size); color: var(--text);
-      font-weight: 500; line-height: 1.15; padding: 0 2px;
-    }
-
-    .word-underline {
-      width: 100%; border-top: 1px solid var(--border);
-      margin-top: 3px; text-align: center; line-height: 1;
-      padding-top: 2px; font-size: var(--word-id-size); color: var(--muted);
-    }
-
-    .punct-break {
-      font-size: var(--hanzi-size); color: var(--muted);
-      margin-right: var(--clause-gap); align-self: flex-end;
-      padding-bottom: 10px;
-    }
-
-    .gloss-strip {
-      display: none; flex-wrap: wrap; justify-content: center;
-      gap: 6px; margin-top: 12px; padding-top: 12px;
-      border-top: 1px dashed var(--border); min-height: 2.1rem;
-    }
-    .gloss-strip.visible { display: flex; }
-    .gloss-chip {
-      display: inline-flex; align-items: center; gap: 5px;
-      padding: 4px 9px; border-radius: 99px;
+    button.btn {
       background: var(--surface-2);
-      border: 1px solid rgba(63, 185, 80, 0.35);
-      font-size: var(--eng-size); color: var(--text);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      touch-action: manipulation;
     }
-    .gloss-chip .gloss-id { font-size: 0.65rem; color: var(--success); font-weight: 700; }
-    .gloss-placeholder { font-size: 0.78rem; color: var(--muted); align-self: center; }
+    button.btn:disabled { opacity: 0.4; cursor: not-allowed; }
+    button.btn-primary { background: var(--accent); color: #0d1117; border-color: var(--accent); }
+    button.btn-ok { background: rgba(63, 185, 80, 0.18); color: var(--success); border-color: var(--success); }
+    button.btn-warn { background: rgba(210, 153, 34, 0.18); color: var(--warn); border-color: var(--warn); }
 
-    .english-flow {
-      font-size: var(--eng-size); line-height: 1.75;
-      color: var(--text); padding-top: 14px;
-      border-top: 1px solid var(--border);
-      display: flex; flex-wrap: wrap; align-items: flex-start;
-      justify-content: center; text-align: center;
-      column-gap: 6px; row-gap: 6px;
-    }
+    .editor-card { display: none; }
+    .editor-card.open { display: block; }
 
-    .eng-part {
-      display: inline-flex; flex-direction: column; align-items: center;
-      cursor: pointer; border-radius: 4px; padding: 0 2px;
-    }
-    .eng-underline {
-      width: 100%; border-top: 1px solid var(--border);
-      margin-top: 1px; text-align: center;
-      font-size: var(--word-id-size); color: var(--muted);
-      line-height: 1; padding-top: 2px;
-    }
+    .editor-title { font-size: 0.92rem; font-weight: 700; color: var(--text); margin-bottom: 8px; }
 
-    .t1 { color: var(--tone-1) !important; }
-    .t2 { color: var(--tone-2) !important; }
-    .t3 { color: var(--tone-3) !important; }
-    .t4 { color: var(--tone-4) !important; }
-    .t5 { color: var(--tone-5) !important; }
-
-    .recall-input-wrap {
-      margin-top: 16px; display: none; flex-direction: column;
-      align-items: center; gap: 8px;
-    }
-    .recall-input-wrap.visible { display: flex; }
-
-    #recallInput {
-      width: 100%; max-width: 260px; background: var(--bg);
-      color: var(--text); border: 2px solid var(--border);
-      border-radius: 8px; padding: 10px 12px;
-      font-size: 1.15rem; text-align: center; outline: none;
-      letter-spacing: 0.08em; transition: border-color 0.15s ease;
-    }
-    #recallInput:focus { border-color: var(--accent); }
-    #recallInput.wrong-flash { border-color: var(--danger); animation: shake 0.25s ease; }
-
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-5px); }
-      75% { transform: translateX(5px); }
-    }
-
-    .tries-status { font-size: 0.78rem; font-weight: 600; color: var(--muted); }
-    .tries-status.warn { color: var(--danger); }
-    .hint { font-size: 0.8rem; color: var(--muted); text-align: center; }
-
-    .slot-placeholder {
-      display: inline-block; min-width: calc(var(--hanzi-size) * 0.9);
-      height: calc(var(--hanzi-size) * 1.1);
-      border-bottom: 2px dashed var(--border); margin: 0 2px;
-    }
-    .slot-placeholder.active { border-bottom-color: var(--accent); }
-    .slot-placeholder.wrong-flash { border-bottom-color: var(--danger); }
-
-    .actions {
-      margin-top: 18px; display: flex; justify-content: center;
-      gap: 10px; flex-wrap: wrap;
-    }
-
-    .modal-backdrop {
-      position: fixed; inset: 0; background: rgba(0, 0, 0, 0.72);
-      display: none; align-items: center; justify-content: center;
-      padding: 16px; z-index: 100;
-    }
-    .modal-backdrop.open { display: flex; }
-    .modal {
-      width: 100%; max-width: 600px; background: var(--surface);
-      border: 1px solid var(--border); border-radius: 12px;
-      padding: 18px; display: flex; flex-direction: column; gap: 12px;
-    }
-    .modal h2 { margin: 0; font-size: 1rem; }
     textarea {
-      width: 100%; height: 210px; background: var(--bg);
-      color: var(--text); border: 1px solid var(--border);
-      border-radius: 8px; padding: 10px;
+      width: 100%;
+      min-height: 190px;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 12px;
       font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 0.8rem; resize: vertical;
+      font-size: 0.84rem;
+      line-height: 1.45;
+      resize: vertical;
     }
-    .modal-error { color: var(--danger); font-size: 0.82rem; min-height: 1.1em; }
-    .modal-actions { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-    .modal-actions-right { display: flex; gap: 8px; }
+
+    .status-row {
+      margin-top: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 0.84rem;
+    }
+
+    .status-err { color: var(--danger); font-weight: 600; }
+    .status-ok { color: var(--success); }
+
+    .sentence-num {
+      font-size: 0.78rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 14px;
+    }
+
+    .chunks-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      align-items: stretch;
+      justify-content: center;
+    }
+
+    .chunk {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 11px;
+      min-width: 78px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      cursor: pointer;
+      transition: transform 0.1s ease, border-color 0.12s ease, background 0.12s ease;
+    }
+
+    .chunk:active { transform: scale(0.97); }
+    .chunk.active {
+      background: rgba(88, 166, 255, 0.16);
+      border-color: var(--accent);
+      box-shadow: 0 0 0 2px rgba(88, 166, 255, 0.25);
+    }
+
+    .chunk-id { font-size: 0.68rem; font-weight: 700; }
+    .chunk-zh { font-size: 1.35rem; font-weight: 700; line-height: 1.2; letter-spacing: 0.02em; }
+    .chunk-py { font-size: 0.84rem; line-height: 1.2; color: var(--muted); }
+    .chunk-en { font-size: 0.8rem; color: #c9d1d9; text-align: center; line-height: 1.25; }
+    .punct-muted { color: var(--muted); }
+
+    .t1 { color: var(--t1); }
+    .t2 { color: var(--t2); }
+    .t3 { color: var(--t3); }
+    .t4 { color: var(--t4); }
+    .t5 { color: var(--t5); }
+
+    .translations {
+      margin-top: 16px;
+      padding-top: 14px;
+      border-top: 1px solid var(--border);
+      display: grid;
+      gap: 10px;
+    }
+
+    .tr-box {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px 12px;
+      line-height: 1.55;
+      font-size: 0.95rem;
+    }
+
+    .tr-label {
+      display: block;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+      margin-bottom: 4px;
+    }
+
+    .tr-part {
+      border-radius: 4px;
+      padding: 1px 3px;
+      cursor: pointer;
+    }
+    .tr-part.active {
+      background: rgba(88, 166, 255, 0.28);
+      outline: 1px solid var(--accent);
+    }
   </style>
 </head>
-<body data-size="xs">
-  <header>
-    <div class="header-left">
-      <strong style="font-size: 0.92rem;">Recall</strong>
-      <button class="btn" id="prevBtn" style="padding:4px 8px; font-size:0.78rem;" title="Previous Sentence">← Prev</button>
-      <span class="counter" id="counter">1 / 1</span>
-    </div>
-    <div class="controls">
-      <div class="size-group" id="sizeGroup">
-        <button class="size-btn active" data-size="xs">XS</button>
-        <button class="size-btn" data-size="s">S</button>
-        <button class="size-btn" data-size="m">M</button>
-        <button class="size-btn" data-size="l">L</button>
+<body>
+  <div class="app">
+    <div class="card top-bar">
+      <div class="nav-group">
+        <button class="btn" id="prevBtn">← Prev</button>
+        <span class="counter" id="counter">0 / 0</span>
+        <button class="btn" id="nextBtn">Next →</button>
       </div>
-      <button class="btn" id="openImportBtn">Import</button>
+      <div class="btn-group">
+        <button class="btn" id="toggleEditorBtn">Paste / Edit</button>
+        <button class="btn btn-warn" id="copyPromptBtn">Copy LLM Format Prompt</button>
+        <button class="btn" id="clearBtn">Clear Saved</button>
+      </div>
     </div>
-  </header>
 
-  <main id="appMain">
-    <div class="card" id="card">
-      <div class="card-top">
-        <span class="badge preview" id="modeBadge">Preview</span>
-        <div class="card-top-actions">
-          <button class="btn" id="glossToggleBtn" style="padding:4px 9px; font-size:0.75rem;" aria-pressed="false">Word Gloss: Off</button>
-          <button class="btn" id="peekBtn" style="display:none; padding:4px 9px; font-size:0.75rem;">Show Sentence</button>
+    <div class="card editor-card" id="editorCard">
+      <div class="editor-title">Paste Sentences (auto-saved)</div>
+      <textarea id="rawInput" placeholder="Paste numbered sentences separated by ｜ ..."></textarea>
+      <div class="status-row">
+        <span id="statusMsg" class="status-ok">Ready</span>
+        <div class="btn-group">
+          <button class="btn" id="cancelEditorBtn">Cancel</button>
+          <button class="btn btn-primary" id="parseBtn">Load Sentences</button>
         </div>
       </div>
-
-      <div id="contentArea"></div>
-      <div class="gloss-strip" id="glossStrip" aria-live="polite"></div>
-
-      <div class="recall-input-wrap" id="recallWrap">
-        <input
-          id="recallInput"
-          type="text"
-          autocomplete="off"
-          autocapitalize="none"
-          spellcheck="false"
-          enterkeyhint="done"
-          placeholder="Type initial..."
-        />
-        <div class="tries-status" id="triesStatus">3 tries left for this character</div>
-        <div class="hint">Chinese characters only — punctuation &amp; English words are skipped automatically</div>
-      </div>
     </div>
-  </main>
 
-  <div class="modal-backdrop" id="importModal">
-    <div class="modal">
-      <h2>Paste JSON Sentence Array</h2>
-      <textarea id="importTextarea" placeholder='Paste your JSON array here (markdown ```json fences are automatically stripped)...'></textarea>
-      <div class="modal-error" id="importError"></div>
-      <div class="modal-actions">
-        <button class="btn btn-danger" id="clearImportBtn">Clear Text</button>
-        <div class="modal-actions-right">
-          <button class="btn" id="cancelImportBtn">Cancel</button>
-          <button class="btn btn-primary" id="confirmImportBtn">Load Sentences</button>
+    <div class="card" id="viewerCard">
+      <div class="sentence-num" id="sentenceLabel">No sentences loaded</div>
+      <div class="chunks-wrap" id="chunksWrap"></div>
+      <div class="translations" id="translationsBox" style="display:none;">
+        <div class="tr-box">
+          <span class="tr-label">Literal / Chunked English</span>
+          <div id="literalEng"></div>
+        </div>
+        <div class="tr-box">
+          <span class="tr-label">Natural English Translation</span>
+          <div id="naturalEng"></div>
         </div>
       </div>
     </div>
   </div>
 
   <script>
-    /* ---- Fix data: explicit tone values with neutral particles = 5 ---- */
-    const DEFAULT_SENTENCES = [
-      {
-        clauseText: "他们花了半年时间筹备这次慈善晚宴。",
-        english: 'They spent half a year "preparing" this charity dinner.',
-        englishParts: [
-          { text: "They", wordId: 1 },
-          { text: "spent", wordId: 2 },
-          { text: "half a year's time", wordId: 3 },
-          { text: '"preparing"', wordId: 4 },
-          { text: "this", wordId: 5 },
-          { text: "charity dinner.", wordId: 6 }
-        ],
-        tokens: [
-          { char: "他", pinyin: "tā", tone: 1, wordId: 1 },
-          { char: "们", pinyin: "men", tone: 5, wordId: 1 }, // neutral plural suffix
-          { char: "花", pinyin: "huā", tone: 1, wordId: 2 },
-          { char: "了", pinyin: "le", tone: 5, wordId: 2 }, // FIX: neutral le
-          { char: "半", pinyin: "bàn", tone: 4, wordId: 3 },
-          { char: "年", pinyin: "nián", tone: 2, wordId: 3 },
-          { char: "时", pinyin: "shí", tone: 2, wordId: 3 },
-          { char: "间", pinyin: "jiān", tone: 1, wordId: 3 },
-          { char: "筹", pinyin: "chóu", tone: 2, wordId: 4 },
-          { char: "备", pinyin: "bèi", tone: 4, wordId: 4 },
-          { char: "这", pinyin: "zhè", tone: 4, wordId: 5 },
-          { char: "次", pinyin: "cì", tone: 4, wordId: 5 },
-          { char: "慈", pinyin: "cí", tone: 2, wordId: 6 },
-          { char: "善", pinyin: "shàn", tone: 4, wordId: 6 },
-          { char: "晚", pinyin: "wǎn", tone: 3, wordId: 6 },
-          { char: "宴", pinyin: "yàn", tone: 4, wordId: 6 },
-          { isBreak: true, char: "。" }
-        ]
-      },
-      {
-        clauseText: "筹备一场婚礼可不是一件容易的事。",
-        english: '"Preparing" a wedding is really not an easy matter.',
-        englishParts: [
-          { text: '"Preparing"', wordId: 1 },
-          { text: "a", wordId: 2 },
-          { text: "wedding", wordId: 3 },
-          { text: "is really not", wordId: 4 },
-          { text: "a", wordId: 5 },
-          { text: "easy matter.", wordId: 6 }
-        ],
-        tokens: [
-          { char: "筹", pinyin: "chóu", tone: 2, wordId: 1 },
-          { char: "备", pinyin: "bèi", tone: 4, wordId: 1 },
-          { char: "一", pinyin: "yì", tone: 4, wordId: 2 }, // sandhi before chǎng
-          { char: "场", pinyin: "chǎng", tone: 3, wordId: 2 },
-          { char: "婚", pinyin: "hūn", tone: 1, wordId: 3 },
-          { char: "礼", pinyin: "lǐ", tone: 3, wordId: 3 },
-          { char: "可", pinyin: "kě", tone: 3, wordId: 4 },
-          { char: "不", pinyin: "bú", tone: 2, wordId: 4 }, // sandhi before shì
-          { char: "是", pinyin: "shì", tone: 4, wordId: 4 },
-          { char: "一", pinyin: "yí", tone: 2, wordId: 5 }, // sandhi before jiàn
-          { char: "件", pinyin: "jiàn", tone: 4, wordId: 5 },
-          { char: "容", pinyin: "róng", tone: 2, wordId: 6 },
-          { char: "易", pinyin: "yì", tone: 4, wordId: 6 },
-          { char: "的", pinyin: "de", tone: 5, wordId: 6 }, // FIX: neutral de
-          { char: "事", pinyin: "shì", tone: 4, wordId: 6 },
-          { isBreak: true, char: "。" }
-        ]
-      }
+    const STORAGE_KEY = "aligned_zh_deck_v1";
+    const SAMPLE_INPUT = `1-
+
+这座｜山脉｜是｜天然的｜"屏障"，｜挡住了｜北方的｜寒流。
+
+Zhè zuò | shānmài | shì | tiānrán de | "píngzhàng", | dǎng zhù le | běifāng de | hánliú.
+
+This | mountain range | is | a natural | "barrier," | blocked | the north's | cold current.
+
+This mountain range is a natural "barrier" that blocks the cold currents from the north.
+
+2-
+
+语言｜不应该｜成为｜交流的｜"屏障"。
+
+Yǔyán | bù yīnggāi | chéngwéi | jiāoliú de | "píngzhàng".
+
+Language | should not | become | communication's | "barrier."
+
+Language should not become a "barrier" to communication.`;
+
+    const LLM_FORMAT_PROMPT = `Format my Chinese sentences using this EXACT layout (4 lines per numbered item, separated by blank lines, using | as the chunk delimiter):
+
+1-
+这座｜山脉｜是｜天然的｜"屏障"，｜挡住了｜北方的｜寒流。
+Zhè zuò | shānmài | shì | tiānrán de | "píngzhàng", | dǎng zhù le | běifāng de | hánliú.
+This | mountain range | is | a natural | "barrier," | blocked | the north's | cold current.
+This mountain range is a natural "barrier" that blocks the cold currents from the north.
+
+Rules:
+- Keep the exact same number of | chunks on lines 1, 2, and 3.
+- Line 1: Chinese chunks.
+- Line 2: Pinyin chunks with tone marks.
+- Line 3: Literal chunk-by-chunk English.
+- Line 4: Natural full English translation.
+
+Sentences:
+[PASTE SENTENCES HERE]`;
+
+    const MATCH_PALETTE = ["#58a6ff", "#3fb950", "#d29922", "#bc8cff", "#39d353", "#ffa657", "#79c0ff", "#ff7b72", "#e3b341"];
+
+    const TONE_MARKS = [
+      { re: /[āēīōūǖĀĒĪŌŪǕ\u0304]/, tone: 1 },
+      { re: /[áéíóúǘÁÉÍÓÚǗ\u0301]/, tone: 2 },
+      { re: /[ǎěǐǒǔǚǍĚǏǑǓǙ\u030c]/, tone: 3 },
+      { re: /[àèìòùǜÀÈÌÒÙǛ\u0300]/, tone: 4 }
     ];
 
-    const STORAGE_KEY_DATA = "zh_recall_sentences_v2";
-    const STORAGE_KEY_SIZE = "zh_recall_size_v1";
-    const STORAGE_KEY_GLOSS = "zh_recall_word_gloss_v1";
-    const MAX_ATTEMPTS = 3;
+    const NEUTRAL_PARTICLES = new Set(["了", "的", "着", "过", "吗", "呢", "吧", "啊", "嘛", "呀", "啦", "喽"]);
 
-    let sentences = loadSentences();
-    let currentIndex = 0;
-    let mode = "preview";
-    let progress = 0;
-    let attemptsLeft = MAX_ATTEMPTS;
-    let mistakeIndex = -1;
-    let activeWordId = null;
-    let wrongFlashTimer = null;
-    let showWordGloss = localStorage.getItem(STORAGE_KEY_GLOSS) === "1";
+    let deck = [];
+    let currentIdx = 0;
+    let activeChunk = -1;
 
-    const elPrevBtn = document.getElementById("prevBtn");
+    const elEditor = document.getElementById("editorCard");
+    const elRaw = document.getElementById("rawInput");
+    const elStatus = document.getElementById("statusMsg");
     const elCounter = document.getElementById("counter");
-    const elModeBadge = document.getElementById("modeBadge");
-    const elGlossToggleBtn = document.getElementById("glossToggleBtn");
-    const elPeekBtn = document.getElementById("peekBtn");
-    const elContent = document.getElementById("contentArea");
-    const elGlossStrip = document.getElementById("glossStrip");
-    const elRecallWrap = document.getElementById("recallWrap");
-    const elRecallInput = document.getElementById("recallInput");
-    const elTriesStatus = document.getElementById("triesStatus");
-    const elMain = document.getElementById("appMain");
+    const elPrev = document.getElementById("prevBtn");
+    const elNext = document.getElementById("nextBtn");
+    const elLabel = document.getElementById("sentenceLabel");
+    const elChunks = document.getElementById("chunksWrap");
+    const elTrBox = document.getElementById("translationsBox");
+    const elLit = document.getElementById("literalEng");
+    const elNat = document.getElementById("naturalEng");
 
-    /* ---------- Tone normalization / particle fixes ---------- */
+    function splitPipe(line) {
+      return line.split(/[｜|]/).map(s => s.trim()).filter(Boolean);
+    }
 
-    // Characters that are normally neutral tone when they function as particles.
-    // Exceptions handled below for lexical words like 了解 (liǎojiě), 目的 (mùdì), 的确 (díquè).
-    const NEUTRAL_PARTICLE_CHARS = new Set(["了", "着", "的", "地", "得", "吗", "呢", "吧", "啊", "呀", "嘛", "么"]);
-
-    // Context exceptions where a neutral-looking char is actually a content syllable.
-    const LEXICAL_EXCEPTIONS = [
-      { chars: ["了", "解"] },
-      { chars: ["目", "的"] },
-      { chars: ["的", "确"] },
-      { chars: ["地", "方"] },
-      { chars: ["地", "图"] },
-      { chars: ["得", "到"] },
-      { chars: ["得", "分"] },
-      { chars: ["得", "知"] }
-    ];
-
-    function isLexicalException(tokens, i) {
-      for (const ex of LEXICAL_EXCEPTIONS) {
-        if (ex.chars.length === 2 && tokens[i] && tokens[i + 1]) {
-          if (tokens[i].char === ex.chars[0] && tokens[i + 1].char === ex.chars[1]) return true;
-          if (tokens[i].char === ex.chars[1] && tokens[i - 1] && tokens[i - 1].char === ex.chars[0]) return true;
-        }
+    function syllableTone(syl) {
+      const norm = (syl || "").normalize("NFD");
+      for (const m of TONE_MARKS) {
+        if (m.re.test(norm)) return m.tone;
       }
-      return false;
+      return 5;
     }
 
-    function normalizeTones(tokens) {
-      return tokens.map((tok, i) => {
-        if (!tok || tok.isBreak || !isChineseChar(tok.char)) return tok;
-        let tone = Number(tok.tone) || 5;
-        if (NEUTRAL_PARTICLE_CHARS.has(tok.char) && !isLexicalException(tokens, i)) {
-          tone = 5;
-        }
-        // Never allow missing tone to become undefined/white
-        if (![1, 2, 3, 4, 5].includes(tone)) tone = 5;
-        return { ...tok, tone };
-      });
+    function isHanzi(ch) {
+      return /[\u4e00-\u9fff\u3400-\u4dbf]/.test(ch);
     }
 
-    // Choose the dominant tone of a word chunk for its pinyin line color.
-    // Strategy: first non-neutral tone in the chunk wins; if all neutral, tone 5.
-    function chunkToneClass(tokens) {
-      for (const t of tokens) {
-        const tone = Number(t.tone) || 5;
-        if (tone >= 1 && tone <= 4) return `t${tone}`;
+    function isPunctOnly(str) {
+      return /^["'“”‘’.,!?;:，。！？；：、…—\-]+$/.test((str || "").trim());
+    }
+
+    // Extract Pinyin syllable tokens (without punctuation)
+    function extractSyllableTokens(pyChunk) {
+      const norm = (pyChunk || "").normalize("NFC");
+      const re = /([bcdfghjklmnpqrstwxyzüv]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?)/gi;
+      const out = [];
+      let m;
+      while ((m = re.exec(norm)) !== null) {
+        out.push({ text: m[0], tone: syllableTone(m[0]) });
       }
-      return "t5";
+      return out;
     }
 
-    /* ---------- Helpers ---------- */
+    // Pair Chinese characters and Pinyin syllables 1-to-1 so tones never drift
+    function alignChunk(zhChunk, pyChunk) {
+      const chars = Array.from(zhChunk || "");
+      const syls = extractSyllableTokens(pyChunk);
+      let sIdx = 0;
 
-    function isChineseChar(str) {
-      return /^[\u4e00-\u9fff\u3400-\u4dbf]+$/.test((str || "").trim());
-    }
-
-    function isRecallableToken(tok) {
-      if (!tok || tok.isBreak) return false;
-      const ch = (tok.char || "").trim();
-      if (!ch || !isChineseChar(ch)) return false;
-      return Boolean(normalizePinyin(tok.pinyin));
-    }
-
-    function isClausePunctuation(ch) {
-      return /^[，。？！；、：,.;:!?“”‘’"'（）()《》【】—…·\-\s]+$/.test((ch || "").trim());
-    }
-
-    function syncGlossButton() {
-      elGlossToggleBtn.textContent = showWordGloss ? "Word Gloss: On" : "Word Gloss: Off";
-      elGlossToggleBtn.setAttribute("aria-pressed", String(showWordGloss));
-      elGlossToggleBtn.classList.toggle("toggle-active", showWordGloss);
-    }
-    syncGlossButton();
-
-    elGlossToggleBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      showWordGloss = !showWordGloss;
-      localStorage.setItem(STORAGE_KEY_GLOSS, showWordGloss ? "1" : "0");
-      syncGlossButton();
-      renderGlossStrip();
-    });
-
-    const sizeBtns = document.querySelectorAll(".size-btn");
-    function applySize(size) {
-      const valid = ["xs", "s", "m", "l"].includes(size) ? size : "xs";
-      document.body.setAttribute("data-size", valid);
-      localStorage.setItem(STORAGE_KEY_SIZE, valid);
-      sizeBtns.forEach(b => b.classList.toggle("active", b.dataset.size === valid));
-    }
-    sizeBtns.forEach(btn => {
-      btn.addEventListener("click", (e) => {
-        e.stopPropagation();
-        applySize(btn.dataset.size);
-      });
-    });
-    applySize(localStorage.getItem(STORAGE_KEY_SIZE) || "xs");
-
-    function loadSentences() {
-      try {
-        const raw = localStorage.getItem(STORAGE_KEY_DATA);
-        if (raw) {
-          const parsed = JSON.parse(raw);
-          if (Array.isArray(parsed) && parsed.length > 0) {
-            return parsed.map(s => ({ ...s, tokens: normalizeTones(s.tokens || []) }));
-          }
+      const charItems = chars.map(ch => {
+        if (!isHanzi(ch)) {
+          return { text: ch, isHanzi: false, tone: 5 };
         }
-      } catch (e) {}
-      return DEFAULT_SENTENCES;
+        const syl = syls[sIdx] || null;
+        sIdx++;
+        // Neutral particles like 了/的/着 stay tone 5 when pinyin has no mark
+        const tone = (syl && syl.tone !== 5)
+          ? syl.tone
+          : (NEUTRAL_PARTICLES.has(ch) ? 5 : (syl ? syl.tone : 5));
+        return { text: ch, isHanzi: true, tone };
+      });
+
+      // Build Pinyin HTML using the exact same syllable tones (no unstyled white gaps)
+      const rawPy = (pyChunk || "").normalize("NFC");
+      const re = /([bcdfghjklmnpqrstwxyzüv]*[āēīōūǖáéíóúǘǎěǐǒǔǚàèìòùǜüv]+(?:ng|n|r)?)/gi;
+      let pyHtml = "";
+      let last = 0;
+      let pySylIdx = 0;
+      let match;
+
+      while ((match = re.exec(rawPy)) !== null) {
+        if (match.index > last) {
+          const gap = rawPy.slice(last, match.index);
+          pyHtml += `<span class="punct-muted">${escapeHtml(gap)}</span>`;
+        }
+        const sylText = match[0];
+        const alignedChar = charItems.filter(c => c.isHanzi)[pySylIdx];
+        const tone = alignedChar ? alignedChar.tone : syllableTone(sylText);
+        pyHtml += `<span class="t${tone}">${escapeHtml(sylText)}</span>`;
+        pySylIdx++;
+        last = re.lastIndex;
+      }
+      if (last < rawPy.length) {
+        pyHtml += `<span class="punct-muted">${escapeHtml(rawPy.slice(last))}</span>`;
+      }
+
+      const zhHtml = charItems.map(c => {
+        if (!c.isHanzi) return `<span class="punct-muted">${escapeHtml(c.text)}</span>`;
+        return `<span class="t${c.tone}">${escapeHtml(c.text)}</span>`;
+      }).join("");
+
+      return { zhHtml, pyHtml: pyHtml || `<span class="punct-muted">${escapeHtml(rawPy)}</span>` };
     }
 
-    function saveSentences() {
-      localStorage.setItem(STORAGE_KEY_DATA, JSON.stringify(sentences));
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
     }
 
-    function goToSentence(idx) {
-      if (idx < 0 || idx >= sentences.length) return;
-      currentIndex = idx;
-      mode = "preview";
-      progress = 0;
-      attemptsLeft = MAX_ATTEMPTS;
-      mistakeIndex = -1;
-      activeWordId = null;
-      elRecallInput.blur();
+    function parseDeck(text) {
+      const cleaned = text.replace(/\r\n/g, "\n").trim();
+      if (!cleaned) return [];
+
+      const headerRegex = /(?:^|\n)\s*(\d+)\s*[-–—:.)]?\s*(?=\n|$)/g;
+      const matches = [...cleaned.matchAll(headerRegex)];
+      const blocks = [];
+
+      if (matches.length > 0) {
+        for (let i = 0; i < matches.length; i++) {
+          const num = matches[i][1];
+          const start = matches[i].index + matches[i][0].length;
+          const end = i + 1 < matches.length ? matches[i + 1].index : cleaned.length;
+          const lines = cleaned.slice(start, end).split("\n").map(l => l.trim()).filter(Boolean);
+          if (lines.length >= 3) blocks.push({ num, lines });
+        }
+      } else {
+        const groups = cleaned.split(/\n\s*\n+/).map(g => g.split("\n").map(l => l.trim()).filter(Boolean));
+        groups.forEach((lines, idx) => {
+          if (lines.length >= 3) blocks.push({ num: String(idx + 1), lines });
+        });
+      }
+
+      const parsed = [];
+      for (const b of blocks) {
+        const zhLine = b.lines.find(l => /[｜|]/.test(l) && /[\u4e00-\u9fff]/.test(l)) || b.lines[0];
+        const remaining = b.lines.filter(l => l !== zhLine);
+        const pyLine = remaining.find(l => /[｜|]/.test(l)) || remaining[0] || "";
+        const afterPy = remaining.filter(l => l !== pyLine);
+        const litLine = afterPy.find(l => /[｜|]/.test(l)) || afterPy[0] || "";
+        const natural = afterPy.find(l => l !== litLine) || litLine;
+
+        const zh = splitPipe(zhLine);
+        const py = splitPipe(pyLine);
+        const lit = splitPipe(litLine);
+
+        if (zh.length < 2) continue;
+
+        const count = Math.max(zh.length, py.length, lit.length);
+        const chunks = Array.from({ length: count }, (_, i) => ({
+          zh: zh[i] || "",
+          py: py[i] || "",
+          lit: lit[i] || "",
+          matchColor: MATCH_PALETTE[i % MATCH_PALETTE.length]
+        }));
+
+        parsed.push({ num: b.num, chunks, natural });
+      }
+      return parsed;
+    }
+
+    function setEditorOpen(open) {
+      elEditor.classList.toggle("open", open);
+    }
+
+    function render() {
+      const total = deck.length;
+      elCounter.textContent = total ? `${currentIdx + 1} / ${total}` : "0 / 0";
+      elPrev.disabled = currentIdx <= 0;
+      elNext.disabled = currentIdx >= total - 1;
+
+      if (!total) {
+        elLabel.textContent = "No valid sentences recognized";
+        elChunks.innerHTML = "";
+        elTrBox.style.display = "none";
+        return;
+      }
+
+      const item = deck[currentIdx];
+      elLabel.textContent = `Sentence ${item.num} — tap any block to match`;
+      elChunks.innerHTML = "";
+
+      item.chunks.forEach((c, i) => {
+        const { zhHtml, pyHtml } = alignChunk(c.zh, c.py);
+        const div = document.createElement("div");
+        div.className = "chunk" + (activeChunk === i ? " active" : "");
+        div.style.borderBottom = `3px solid ${c.matchColor}`;
+        div.innerHTML = `
+          <span class="chunk-id" style="color:${c.matchColor}">#${i + 1}</span>
+          <span class="chunk-zh">${zhHtml}</span>
+          <span class="chunk-py">${pyHtml}</span>
+          <span class="chunk-en">${escapeHtml(c.lit)}</span>
+        `;
+        div.addEventListener("click", () => {
+          activeChunk = activeChunk === i ? -1 : i;
+          render();
+        });
+        elChunks.appendChild(div);
+      });
+
+      elTrBox.style.display = "grid";
+      elLit.innerHTML = item.chunks.map((c, i) => {
+        const cls = activeChunk === i ? "tr-part active" : "tr-part";
+        return `<span class="${cls}" data-i="${i}" style="color:${c.matchColor}">${escapeHtml(c.lit)}</span>`;
+      }).join(" ");
+
+      elLit.querySelectorAll(".tr-part").forEach(el => {
+        el.addEventListener("click", () => {
+          const idx = Number(el.dataset.i);
+          activeChunk = activeChunk === idx ? -1 : idx;
+          render();
+        });
+      });
+
+      elNat.textContent = item.natural;
+    }
+
+    function loadFromInput(save = true, closeOnSuccess = false) {
+      const parsed = parseDeck(elRaw.value);
+      if (!parsed.length) {
+        elStatus.className = "status-err";
+        elStatus.textContent = "Could not recognize format. Use 'Copy LLM Format Prompt' above.";
+        setEditorOpen(true);
+        deck = [];
+        currentIdx = 0;
+        activeChunk = -1;
+        render();
+        return;
+      }
+      deck = parsed;
+      currentIdx = 0;
+      activeChunk = -1;
+      elStatus.className = "status-ok";
+      elStatus.textContent = `Loaded ${deck.length} sentence(s).`;
+      if (save) localStorage.setItem(STORAGE_KEY, elRaw.value);
+      if (closeOnSuccess) setEditorOpen(false);
       render();
     }
 
-    elPrevBtn.addEventListener("click", (e) => {
-      e.stopPropagation();
-      goToSentence(currentIndex - 1);
+    document.getElementById("toggleEditorBtn").addEventListener("click", () => {
+      setEditorOpen(!elEditor.classList.contains("open"));
+    });
+    document.getElementById("cancelEditorBtn").addEventListener("click", () => setEditorOpen(false));
+    document.getElementById("parseBtn").addEventListener("click", () => loadFromInput(true, true));
+    elPrev.addEventListener("click", () => { if (currentIdx > 0) { currentIdx--; activeChunk = -1; render(); } });
+    elNext.addEventListener("click", () => { if (currentIdx < deck.length - 1) { currentIdx++; activeChunk = -1; render(); } });
+
+    document.getElementById("copyPromptBtn").addEventListener("click", async (e) => {
+      try { await navigator.clipboard.writeText(LLM_FORMAT_PROMPT); } catch {}
+      const btn = e.currentTarget;
+      const old = btn.textContent;
+      btn.textContent = "Prompt Copied!";
+      btn.classList.add("btn-ok");
+      setTimeout(() => { btn.textContent = old; btn.classList.remove("btn-ok"); }, 1400);
     });
 
-    function getActiveTokens(sentence) {
-      return (sentence.tokens || []).filter(isRecallableToken);
-    }
+    document.getElementById("clearBtn").addEventListener("click", () => {
+      localStorage.removeItem(STORAGE_KEY);
+      elRaw.value = "";
+      deck = [];
+      currentIdx = 0;
+      activeChunk = -1;
+      elStatus.className = "status-ok";
+      elStatus.textContent = "Saved data cleared.";
+      setEditorOpen(true);
+      render();
+    });
 
-    function getCompletedWordIds(sentence, completedCount) {
-      const activeTokens = getActiveTokens(sentence);
-      const totals = new Map();
-      const done = new Map();
-
-      activeTokens.forEach((tok, idx) => {
-        if (tok.wordId === null || tok.wordId === undefined) return;
-        const key = String(tok.wordId);
-        totals.set(key, (totals.get(key) || 0) + 1);
-        if (idx < completedCount) {
-          done.set(key, (done.get(key) || 0) + 1);
-        }
-      });
-
-      const completedIds = [];
-      totals.forEach((total, key) => {
-        if (done.get(key) === total) {
-          completedIds.push(key);
-        }
-      });
-      return completedIds;
-    }
-
-    function getEnglishGlossEntries(sentence, completedWordIds) {
-      const parts = Array.isArray(sentence.englishParts) ? sentence.englishParts : [];
-      if (parts.length === 0 || completedWordIds.length === 0) return [];
-
-      const completedSet = new Set(completedWordIds.map(String));
-      const grouped = new Map();
-
-      parts.forEach(part => {
-        if (part.wordId === null || part.wordId === undefined) return;
-        const key = String(part.wordId);
-        if (!completedSet.has(key)) return;
-        const cleanText = (part.text || "").trim();
-        if (!cleanText || /^[,.;:!?]+$/.test(cleanText)) return;
-        if (!grouped.has(key)) grouped.set(key, []);
-        grouped.get(key).push(cleanText);
-      });
-
-      return Array.from(grouped.entries())
-        .sort((a, b) => {
-          const na = Number(a[0]);
-          const nb = Number(b[0]);
-          if (!Number.isNaN(na) && !Number.isNaN(nb)) return na - nb;
-          return a[0].localeCompare(b[0]);
-        })
-        .map(([wordId, phrases]) => ({
-          wordId,
-          text: phrases.join(" / ")
-        }));
-    }
-
-    function renderGlossStrip() {
-      if (!showWordGloss || mode !== "recall") {
-        elGlossStrip.classList.remove("visible");
-        elGlossStrip.innerHTML = "";
-        return;
-      }
-
-      const sentence = sentences[currentIndex];
-      const completedIds = getCompletedWordIds(sentence, progress);
-      const entries = getEnglishGlossEntries(sentence, completedIds);
-
-      elGlossStrip.classList.add("visible");
-      elGlossStrip.innerHTML = "";
-
-      if (entries.length === 0) {
-        const ph = document.createElement("span");
-        ph.className = "gloss-placeholder";
-        ph.textContent = "Finish all characters in a word to reveal its English meaning.";
-        elGlossStrip.appendChild(ph);
-        return;
-      }
-
-      entries.forEach(entry => {
-        const chip = document.createElement("span");
-        chip.className = "gloss-chip";
-        const idSpan = document.createElement("span");
+    const saved = localStorage.getItem(STORAGE_KEY);
+    elRaw.value = saved || SAMPLE_INPUT;
+    loadFromInput(false, Boolean(saved));
+  </script>
+</body>
+</html>
